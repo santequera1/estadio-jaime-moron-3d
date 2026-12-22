@@ -1,0 +1,15 @@
+# Vídeo de referencia (no hace falta para la página)
+video.mp4
+
+# Material de consulta: fotos de terceros y copias de seguridad locales
+fotos-jaime-moron/
+respaldo/
+plano/comprobacion.jpg
+plano/comparacion-exterior.jpg
+
+# Sistema y Blender
+.DS_Store
+Thumbs.db
+desktop.ini
+*.blend1
+__pycache__/

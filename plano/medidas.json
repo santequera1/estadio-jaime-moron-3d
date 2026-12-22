@@ -1,0 +1,220 @@
+{
+ "_leer": "Metros. X = oriente (+) / occidente (-), Z = sur (+) / norte (-), Y = arriba. Origen: centro de la cancha. Angulos en grados: x = cx + r*cos(a), z = cz + r*sin(a). Medido en cuatro fotos aereas (la vertical manda); planta +-2 m, alturas +-2 m.",
+ "cancha": {
+  "largo_z": 105,
+  "ancho_x": 68
+ },
+ "ovalo": {
+  "descripcion": "dos rectas x=+-r entre z=-45.5 y 45.5, unidas por semicirculos con centro (0,+-45.5)",
+  "media_recta": 45.5,
+  "radio_borde_cesped": 44,
+  "radio_anillo_bajo_frente": 52,
+  "radio_anillo_bajo_atras": 62
+ },
+ "anillo_bajo": {
+  "usa": "ovalo entre r=52 y r=62, solo hasta los accesos NO y SO; al occidente lo sustituye occidental_baja",
+  "altura_frente": 1.3,
+  "altura_atras": 4.6,
+  "accesos": {
+   "oriental_centro": {
+    "x": 52,
+    "z": [
+     -3.5,
+     2.5
+    ]
+   },
+   "norte": {
+    "z": -97,
+    "x": [
+     -6,
+     5.2
+    ]
+   },
+   "noroccidental": {
+    "x": -49,
+    "z": [
+     -70,
+     -66
+    ]
+   },
+   "suroccidental": {
+    "x": -50,
+    "z": [
+     65,
+     71
+    ]
+   }
+  }
+ },
+ "occidental_baja": {
+  "centro": [
+   92.5,
+   0
+  ],
+  "radio_frente": 156.3,
+  "radio_atras": 166,
+  "angulos": [
+   154.7,
+   205.3
+  ],
+  "altura_frente": 1.3,
+  "altura_atras": 5
+ },
+ "occidental_alta": {
+  "centro": [
+   92.5,
+   0
+  ],
+  "radio_frente": 171.5,
+  "radio_atras": 180,
+  "angulos": [
+   154.7,
+   205.3
+  ],
+  "altura_frente": 5.5,
+  "altura_atras": 9.8
+ },
+ "occidental_techo": {
+  "centro": [
+   92.5,
+   0
+  ],
+  "radio_frente": 169.8,
+  "radio_atras": 183.2,
+  "angulos": [
+   154.7,
+   205.3
+  ],
+  "altura_frente": 14.5,
+  "altura_atras": 12.3,
+  "archivo": "modelos/techo-occidental.glb"
+ },
+ "oriental_alta": {
+  "x_frente": 66.7,
+  "x_atras": 83.6,
+  "z": [
+   -50.5,
+   45.5
+  ],
+  "altura_frente": 5.8,
+  "altura_atras": 11.6,
+  "letrero": "CARTAGENA",
+  "paneles_rojos": "uno en cada extremo",
+  "escaleras_z": [
+   -44.6,
+   -31,
+   -15.5,
+   9.7,
+   25,
+   39.2
+  ],
+  "tunel": {
+   "z": [
+    -6.6,
+    0.4
+   ],
+   "fondo": 5.6
+  },
+  "letras": [
+   [
+    "C",
+    -37.8
+   ],
+   [
+    "A",
+    -27.1
+   ],
+   [
+    "R",
+    -19.5
+   ],
+   [
+    "T",
+    -11.3
+   ],
+   [
+    "A",
+    -3.0
+   ],
+   [
+    "G",
+    5.2
+   ],
+   [
+    "E",
+    13.8
+   ],
+   [
+    "N",
+    21
+   ],
+   [
+    "A",
+    32.1
+   ]
+  ]
+ },
+ "norte_alta": {
+  "centro": [
+   0,
+   -45.5
+  ],
+  "radio_frente": 67.5,
+  "radio_atras": 75.2,
+  "angulos": [
+   -84,
+   -37
+  ],
+  "altura_frente": 6,
+  "altura_atras": 10.7
+ },
+ "sur_alta": {
+  "centro": [
+   0,
+   45.5
+  ],
+  "radio_frente": 67.5,
+  "radio_atras": 75.2,
+  "angulos": [
+   42,
+   81
+  ],
+  "altura_frente": 6,
+  "altura_atras": 10.7
+ },
+ "torres_luz": {
+  "altura_total": 45,
+  "bases_xz": [
+   [
+    61,
+    -86.5
+   ],
+   [
+    -54,
+    -83.5
+   ],
+   [
+    57,
+    88
+   ],
+   [
+    -53,
+    86
+   ]
+  ]
+ },
+ "plaza_de_toros": {
+  "centro": [
+   176,
+   90
+  ],
+  "radio": 53,
+  "altura": 15.6,
+  "precision": "media: arena, borde y muro exterior coinciden en la foto enderezada"
+ },
+ "cancha_suelo": {
+  "cesped": "ovalo media recta 43.5, radio 36.8",
+  "franja_sintetica": "hasta radio 44.6",
+  "resto": "tierra y pasto seco"
+ }
+}
