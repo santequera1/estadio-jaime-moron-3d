@@ -360,7 +360,15 @@ export function crearEntorno(ctx){
   manzanas(0,146,Math.atan(.39),-620,760,28,560,(x,z)=>cercaDe(x,z)&&dAv(x,z)>27);
   manzanas(428,-126,0,0,300,0,600,(x,z)=>cercaDe(x,z)&&x>428&&dAv(x,z)<-26);
 
-  const inst=(geo,mat,lista,fn,sombra=true)=>{ const im=new THREE.InstancedMesh(geo,mat,lista.length); lista.forEach((d,i)=>fn(im,d,i)); im.castShadow=sombra; im.receiveShadow=true; im.frustumCulled=false; world.add(im); return im; };
+  // listas grandes: una malla por sector de 30° alrededor del estadio, para no dibujar lo que queda fuera de la vista.
+  // fn sigue recibiendo el índice de la lista entera y se llama en el mismo orden: el resultado es idéntico
+  const inst=(geo,mat,lista,fn,sombra=true)=>{
+    const S=lista.length>120?12:1, sec=d=>S>1?Math.floor((Math.atan2(d[1],d[0])+Math.PI)/TAU*S)%S:0, n=new Array(S).fill(0);
+    lista.forEach(d=>n[sec(d)]++);
+    const ims=n.map(c=>{ if(!c) return null; const im=new THREE.InstancedMesh(geo,mat,c); im.castShadow=sombra; im.receiveShadow=true; im.frustumCulled=S>1; world.add(im); return im; }), k=new Array(S).fill(0);
+    const P={ setMatrixAt:(_,m)=>P.im.setMatrixAt(P.j,m), setColorAt:(_,c)=>P.im.setColorAt(P.j,c) };
+    lista.forEach((d,i)=>{ const s=sec(d); P.im=ims[s]; P.j=k[s]++; fn(P,d,i); });
+  };
   const uy=V(0,1,0), cajaB=new THREE.BoxGeometry(1,1,1).translate(0,.5,0);
   const muros=['#e9e5dc','#ddd6c8','#cfc8ba','#c9b9a0','#b98a6c','#a9705a','#d8d2c6','#bfc4c2','#c4b28a','#e6e2da','#d9cbb4','#9fb0ae'], zinc=['#8f8e8a','#a5a39d','#76736d','#9b8c7f','#8a5c48','#7b6a5e','#b8b5ae','#6f6d6a'], placa=['#a9a59b','#bcb8ad','#8f8b82','#cfcbc0','#9a8f80'];
   const mCasa=std({map:texFachada()}), mEd=std({map:texEdificio()});
@@ -379,8 +387,9 @@ export function crearEntorno(ctx){
   // ningún árbol encima de las pantallas del estadio (la copa abarca ~0.6 del ancho a cada lado)
   for(const p of MED.pantallas||[]) for(let i=cerca.length-1;i>=0;i--){ const [x,z,,w]=cerca[i]; if(Math.hypot(x-p.x,z-p.z)<w*.6+7) cerca.splice(i,1); }
   // modo liviano: menos hojas y más grandes, la copa cubre lo mismo
-  const fh=basico?.15:liviano?.38:1, ft=1/Math.sqrt(fh), A=(n,t,sd,det)=>arbol(Math.round(n*fh),t*ft,sd,det);
-  const grandes=cerca.filter(a=>a[3]>12.5), ch=cerca.filter(a=>a[3]<=12.5); siembra(A(7000,.0125,12,true),grandes); siembra(A(1500,.025,3,true),ch.filter((_,i)=>i%2)); siembra(A(1500,.026,8,true),ch.filter((_,i)=>!(i%2))); siembra(A(130,.062,5,false),barrio);
+  // básico: además, copas de 4 bolas en vez de 9 y la mitad de los árboles del barrio
+  const fh=basico?.06:liviano?.38:1, ft=1/Math.sqrt(fh), A=(n,t,sd,det)=>arbol(Math.round(n*fh),t*ft,sd,det&&!basico);
+  const grandes=cerca.filter(a=>a[3]>12.5), ch=cerca.filter(a=>a[3]<=12.5); siembra(A(7000,.0125,12,true),grandes); siembra(A(1500,.025,3,true),ch.filter((_,i)=>i%2)); siembra(A(1500,.026,8,true),ch.filter((_,i)=>!(i%2))); siembra(A(130,.062,5,false),basico?barrio.filter((_,i)=>!(i%2)):barrio);
   // palmas junto a la plaza de toros
   { const fr=[]; for(let i=0;i<13;i++){ const g=new THREE.PlaneGeometry(1,1,2,7).toNonIndexed(), p=g.attributes.position; for(let k=0;k<p.count;k++){ const u=p.getX(k), v=p.getY(k)+.5; p.setXYZ(k,u*1.1*(1-v*.8),1.1*v-2.3*v*v-Math.abs(u)*.5,v*3.4); } g.rotateX(-(i%3)*.28); g.rotateY(i/13*TAU+rnd()*.3); fr.push(g); }
     const cg=mergeGeometries(fr); cg.computeVertexNormals(); const pal=[[108,62],[104,74],[111,50],[106,108],[112,122],[118,40],[150,12],[160,18],[172,8],[140,165]], tr=new THREE.CylinderGeometry(.16,.26,1,7).translate(0,.5,0);
@@ -416,8 +425,9 @@ export function crearEntorno(ctx){
 
   /* barrio lejano: cajas y copas mínimas que se pierden en la bruma */
   { const C=[], A=[]; for(let i=0;i<17000;i++){ const a=rnd()*TAU, d=590+Math.pow(rnd(),1.5)*1350, x=cx+Math.cos(a)*d, z=Math.sin(a)*d; if(z<-1250||cercaDe(x,z)||Math.abs(dAv(x,z))<24) continue; (i%5<3?C:A).push([Math.round(x/11)*11+rnd()*2,Math.round(z/15)*15+rnd()*3]); }
-    inst(cajaB,std({}),C,(im,[x,z],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,-.6,z),cuat.setFromAxisAngle(uy,z>0?-Math.atan(.39):0),V(8+rnd()*4,3.5+rnd()*rnd()*7,10+rnd()*4))); im.setColorAt(i,col.set(rnd()<.45?zinc[(rnd()*8)|0]:muros[(rnd()*12)|0]).multiplyScalar(.7+rnd()*.25)); },false);
-    const co=new THREE.IcosahedronGeometry(1,liviano?0:1); co.translate(0,.7,0); /* liviano: copas lejanas más simples, igual quedan en la bruma */inst(co,std({}),A,(im,[x,z],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,0,z),cuat.setFromAxisAngle(uy,i),V(4+rnd()*4,3+rnd()*2.6,4+rnd()*4))); im.setColorAt(i,col.set(hoja[i%6]).multiplyScalar(.5+rnd()*.25)); },false); }
+    const tercio=l=>basico?l.filter((_,i)=>i%3===0):l;   // básico: un tercio del barrio lejano, igual se pierde en la bruma
+    inst(cajaB,std({}),tercio(C),(im,[x,z],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,-.6,z),cuat.setFromAxisAngle(uy,z>0?-Math.atan(.39):0),V(8+rnd()*4,3.5+rnd()*rnd()*7,10+rnd()*4))); im.setColorAt(i,col.set(rnd()<.45?zinc[(rnd()*8)|0]:muros[(rnd()*12)|0]).multiplyScalar(.7+rnd()*.25)); },false);
+    const co=new THREE.IcosahedronGeometry(1,liviano?0:1); co.translate(0,.7,0); /* liviano: copas lejanas más simples, igual quedan en la bruma */inst(co,std({}),tercio(A),(im,[x,z],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,0,z),cuat.setFromAxisAngle(uy,i),V(4+rnd()*4,3+rnd()*2.6,4+rnd()*4))); im.setColorAt(i,col.set(hoja[i%6]).multiplyScalar(.5+rnd()*.25)); },false); }
 
   /* ============================ volcado y noche ============================ */
   for(const [m,l] of lote){ const me=new THREE.Mesh(mergeGeometries(l.map(g=>{ if(!g.attributes.normal) g.computeVertexNormals(); return g; })),m); me.castShadow=me.receiveShadow=true; world.add(me); }
