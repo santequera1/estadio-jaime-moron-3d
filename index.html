@@ -105,7 +105,7 @@
   .brand,.topright,.bottom,.views,.credit{transition:opacity .3s}
   body.tenue :is(.brand,.topright,.bottom,.views,.credit){opacity:.22}
   body.tenue .rightctl{background:rgba(12,16,22,.14);border-color:rgba(255,255,255,.04);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-  body.tenue :is(.glass,.chip):not(.menu){backdrop-filter:none;-webkit-backdrop-filter:none}
+  body.tenue :is(.glass,.chip):not(.menu,.pick){backdrop-filter:none;-webkit-backdrop-filter:none}
   body.tenue .rightctl button{opacity:.22}
   body.tenue .rightctl #dimBtn{opacity:.85}
   body.tenue .views:has(#viewsMenu:not(.hidden)),body.tenue :is(.topright,.bottom,.views):has(:focus-visible),body.tenue .rightctl button:focus-visible{opacity:1}
@@ -141,6 +141,21 @@
   .sfld{display:flex;flex-direction:column;gap:6px}
   .sfld>span{font-size:9.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
   .sfld select{background:#1a2029;border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:14px;font-weight:600;outline:none}
+
+  /* ---------- selector propio (en lugar de la lista del sistema) ---------- */
+  .fld select,.sfld select{pointer-events:none}
+  .sfld{cursor:pointer}
+  .fld:focus-visible,.sfld:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+  .fld[aria-expanded="true"]{background:rgba(255,255,255,.1)}
+  .fld[aria-expanded="true"]::after{transform:translateY(2px) rotate(225deg)}
+  .pick{position:fixed;z-index:30;overflow:auto;overscroll-behavior:contain;padding:12px;border-radius:16px;background:var(--glass-2);box-shadow:0 18px 50px rgba(0,0,0,.5);animation:pop .22s cubic-bezier(.2,.9,.3,1.2);scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
+  .pick-h{font-size:9.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);padding:2px 4px 8px}
+  .pick-g{font-size:12.5px;font-weight:800;padding:10px 4px 6px}
+  .pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:5px}
+  .pick-grid button{height:36px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;transition:background .15s}
+  .pick-grid button:hover{background:rgba(255,255,255,.15)}
+  .pick-grid button.on{background:var(--yellow);border-color:var(--yellow);color:#111}
+  .pick-grid button:focus-visible{outline:2px solid #fff;outline-offset:1px}
   .seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:5px;max-height:190px;overflow:auto;padding-right:4px}
   .seats button{height:32px;border-radius:8px;background:#1a2029;border:1px solid var(--line);font-size:12px;font-weight:700;transition:background .15s}
   .seats button:hover{background:#26303b}
@@ -258,9 +273,10 @@
 </div>
 
 <div class="credit">Medidas de fotos aéreas (±2 m) · no oficial</div>
-<div id="hint" class="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><span>Arrastra para mirar alrededor · rueda para hacer zoom</span></div>
+<div id="hint" class="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><span>Arrastra para mirar · toca cualquier asiento para ir allí</span></div>
 <div id="tip" class="tip hidden"></div>
 <div id="toast" class="toast"></div>
+<div id="picker" class="glass pick hidden" role="listbox"></div>
 
 <div id="mapModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
   <div class="modal-card">
@@ -950,14 +966,14 @@ function buildLights(){
 /* ---------------- pantallas LED ---------------- */
 const screens=[];
 function buildScreens(){
-  for(const [px,py,pz] of [[70.5,6.4,-80],[-27,3.6,109]]){
+  for(const {x:px,y:py,z:pz} of MED.pantallas){
     const g=new THREE.Group(); g.position.set(px,py,pz);
     const c=document.createElement('canvas'); c.width=1024; c.height=448; const tex=canvasTex(c,false);
     const mat=new THREE.MeshStandardMaterial({map:tex, emissiveMap:tex, emissive:'#ffffff', emissiveIntensity:1, roughness:0.35}); ledMats.push(mat);
     const W=11.5, Hh=6;
     const box=new THREE.Mesh(new THREE.BoxGeometry(W+0.8,Hh+0.8,0.8),M.dark); box.position.y=Hh/2+0.4; box.castShadow=true; g.add(box);
     const face=new THREE.Mesh(new THREE.PlaneGeometry(W,Hh),mat); face.position.set(0,Hh/2+0.4,0.41); g.add(face);
-    for(const x of [-W/3,W/3]){ const leg=new THREE.Mesh(new THREE.BoxGeometry(0.4,7,0.4),M.steel); leg.position.set(x,-3,-0.3); g.add(leg); }
+    for(const x of [-W/3,W/3]){ const leg=new THREE.Mesh(new THREE.BoxGeometry(0.4,py+0.6,0.4),M.steel); leg.position.set(x,(0.6-py)/2,-0.3); g.add(leg); }   // patas hasta el suelo
     g.lookAt(0,g.position.y,0); world.add(g);
     screens.push({c,tex});
   }
@@ -1087,6 +1103,43 @@ selSec.onchange=()=>{ const sec=sections[+selSec.value]; const cur=seats[state.s
 selRow.onchange=()=>{ const sec=sections[+selSec.value]; const row=sec.rows[+selRow.value]; const n=Math.min(seats[state.seat].num,row.seats.length); selectSeat(row.seats[n-1]); };
 selSeat.onchange=()=>selectSeat(+selSeat.value);
 
+/* --- selector propio: abre una rejilla en lugar de la lista del sistema; los <select> siguen guardando el valor --- */
+const pick={sel:null,host:null};
+function closePick(focus=false){
+  if(!pick.sel) return false;
+  $('picker').classList.add('hidden'); pick.host.setAttribute('aria-expanded','false'); if(focus) pick.host.focus();
+  pick.sel=pick.host=null; return true;
+}
+function openPick(sel,host,title,fmt){
+  if(pick.sel===sel){ closePick(); return; } closePick();
+  const P=$('picker'), grupos=[]; let g=null;
+  for(const o of sel.options){ const og=o.parentElement.tagName==='OPTGROUP'?o.parentElement.label:''; if(!g||g.label!==og){ g={label:og,opts:[]}; grupos.push(g); } g.opts.push(o); }
+  P.innerHTML=`<div class="pick-h">${title}</div>`+grupos.map(g=>(g.label?`<div class="pick-g">${g.label}</div>`:'')+
+    `<div class="pick-grid">${g.opts.map(o=>`<button type="button" role="option" data-v="${o.value}" title="${o.text}" aria-selected="${o.selected}"${o.selected?' class="on"':''}>${fmt(o)}</button>`).join('')}</div>`).join('');
+  P.setAttribute('aria-label',title); P.classList.remove('hidden'); pick.sel=sel; pick.host=host; host.setAttribute('aria-expanded','true');
+  // se abre hacia donde haya más espacio: encima de la barra inferior, debajo de la fila del mapa
+  const r=host.getBoundingClientRect(), w=Math.min(sel===selSec?400:320, innerWidth-24), arriba=r.top>innerHeight-r.bottom;
+  P.style.width=w+'px'; P.style.maxHeight=Math.min(440,(arriba?r.top:innerHeight-r.bottom)-18)+'px';
+  P.style.left=clamp(r.left+r.width/2-w/2,12,innerWidth-w-12)+'px';
+  P.style.top=(arriba?r.top-P.offsetHeight-10:r.bottom+8)+'px';
+  const on=P.querySelector('.on'); if(on){ P.scrollTop=on.offsetTop-P.clientHeight/2+on.offsetHeight/2; on.focus({preventScroll:true}); }
+}
+for(const [sel,title,fmt] of [[selSec,'Sección',o=>o.text.split(' ').pop()],[selRow,'Fila',o=>o.text],[selSeat,'Asiento',o=>o.text],[$('mRow'),'Fila',o=>o.text.replace(/^Fila (\S+).*/,'$1')]]){
+  const host=sel.closest('.fld,.sfld'); sel.tabIndex=-1;
+  host.tabIndex=0; host.setAttribute('role','button'); host.setAttribute('aria-haspopup','listbox'); host.setAttribute('aria-expanded','false');
+  host.addEventListener('click',e=>{ e.preventDefault(); openPick(sel,host,title,fmt); });
+  host.addEventListener('keydown',e=>{ if(['Enter',' ','ArrowDown','ArrowUp'].includes(e.key)){ e.preventDefault(); e.stopPropagation(); if(pick.sel!==sel) openPick(sel,host,title,fmt); } });
+}
+$('picker').addEventListener('click',e=>{ const b=e.target.closest('button[data-v]'); if(!b) return; const sel=pick.sel; closePick(); sel.value=b.dataset.v; sel.dispatchEvent(new Event('change')); });
+$('picker').addEventListener('keydown',e=>{
+  e.stopPropagation(); if(e.key==='Escape'){ closePick(true); return; }
+  const b=document.activeElement, grid=b?.parentElement; if(!grid?.classList.contains('pick-grid')) return;
+  const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').length, d={ArrowRight:1,ArrowLeft:-1,ArrowDown:cols,ArrowUp:-cols}[e.key]; if(!d) return;
+  e.preventDefault(); const bs=[...$('picker').querySelectorAll('button')]; bs[clamp(bs.indexOf(b)+d,0,bs.length-1)].focus();
+});
+document.addEventListener('click',e=>{ if(pick.sel && !e.target.closest('#picker') && e.target.closest('.fld,.sfld')!==pick.host) closePick(); });
+addEventListener('resize',()=>closePick());
+
 function renderChips(){
   const s=seats[state.seat], tr=sections[s.sec].trib;
   const sunTxt = s.covered ? '<span class="dot" style="background:#7fb6ff"></span>Bajo techo' : '<span class="dot" style="background:#ffc400"></span>Sin cubierta';
@@ -1167,24 +1220,25 @@ function showHint(){ if(hintShown) return; hintShown=true; const h=$('hint'); h.
 /* --- puntero: mirar / hover / click --- */
 const ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
 let drag=null, lastHover=0, hoverId=null;
-canvas.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY}; if(lookMode()&&!tween) canvas.setPointerCapture(e.pointerId); if(state.mode==='aerial') controls.autoRotate=false; });
+canvas.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,cerro:closePick()}; $('tip').classList.add('hidden'); if(lookMode()&&!tween) canvas.setPointerCapture(e.pointerId); if(state.mode==='aerial') controls.autoRotate=false; });
 canvas.addEventListener('pointermove',e=>{
   if(drag && lookMode() && !tween){
     const k=0.0042*(camera.fov/62);
     look.tYaw+=(e.clientX-drag.x)*k; look.tPitch=clamp(look.tPitch+(e.clientY-drag.y)*k,-1.35,1.25);
     drag.x=e.clientX; drag.y=e.clientY; return;
   }
-  if(state.mode==='aerial' && !tween && !drag){
+  // desde cualquier vista: al pasar sobre un asiento se marca, y con un clic te llevas la cámara ahí
+  if(!tween && !drag){
     const now=performance.now(); if(now-lastHover<90) return; lastHover=now;
     const id=pickSeat(e), tip=$('tip');
-    if(id!=null){ const s=seats[id], sec=sections[s.sec]; tip.innerHTML=`${sec.trib.name} · Sección ${sec.k}<small>Fila ${sec.rows[s.row].label} · Asiento ${s.num} — clic para ver</small>`; tip.style.left=e.clientX+'px'; tip.style.top=e.clientY+'px'; tip.classList.remove('hidden'); canvas.style.cursor='pointer'; }
+    if(id!=null){ const s=seats[id], sec=sections[s.sec], aqui=id===state.seat&&state.mode==='seat'; tip.innerHTML=`${sec.trib.name} · Sección ${sec.k}<small>Fila ${sec.rows[s.row].label} · Asiento ${s.num} — ${aqui?'estás aquí':'clic para ir'}</small>`; tip.style.left=e.clientX+'px'; tip.style.top=e.clientY+'px'; tip.classList.remove('hidden'); canvas.style.cursor='pointer'; }
     else { tip.classList.add('hidden'); canvas.style.cursor=''; }
     if(hoverId!==id){ if(hoverId!=null && hoverId!==state.seat) paintSeat(hoverId,seats[hoverId].color); hoverId=id; if(id!=null && id!==state.seat) paintSeat(id,HOVER); }
   }
 });
 canvas.addEventListener('pointerup',e=>{
-  if(!drag) return; const moved=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy); drag=null;
-  if(moved<6 && state.mode==='aerial' && !tween){ const id=pickSeat(e); if(id!=null){ $('tip').classList.add('hidden'); selectSeat(id); } }
+  if(!drag) return; const moved=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy), cerro=drag.cerro; drag=null;
+  if(moved<(e.pointerType==='touch'?10:6) && !tween && !cerro){ const id=pickSeat(e); if(id!=null && !(id===state.seat&&state.mode==='seat')){ $('tip').classList.add('hidden'); selectSeat(id); } }
 });
 canvas.addEventListener('wheel',e=>{ if(lookMode()){ e.preventDefault(); targetFov=clamp(targetFov+e.deltaY*0.03,22,85); } else if(state.mode==='aerial') controls.autoRotate=false; },{passive:false});
 function pickSeat(e){
@@ -1195,7 +1249,7 @@ function pickSeat(e){
 }
 addEventListener('keydown',e=>{
   if(e.target.tagName==='SELECT') return;
-  if(e.key==='Escape'){ closeMap(); return; }
+  if(e.key==='Escape'){ if(!closePick(true)) closeMap(); return; }
   if(!$('mapModal').classList.contains('hidden')) return;
   if(e.key==='m'||e.key==='M') openMap();
   if(e.key==='h'||e.key==='H') $('dimBtn').click();

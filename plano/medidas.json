@@ -203,6 +203,10 @@
    ]
   ]
  },
+ "pantallas": [
+  { "nombre": "nororiental", "x": 70.5, "y": 6.4, "z": -80 },
+  { "nombre": "sur", "x": -27, "y": 7.6, "z": 109, "nota": "y = borde inferior; detrás del anillo bajo el muro del cerramiento llega a 7.2 m" }
+ ],
  "plaza_de_toros": {
   "centro": [
    176,

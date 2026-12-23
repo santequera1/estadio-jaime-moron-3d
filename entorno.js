@@ -374,6 +374,8 @@ export function crearEntorno(ctx){
 
   const hoja=['#5d6f3d','#526638','#697843','#4a5d35','#727b42','#43583a'];
   const siembra=(g,l)=>inst(g,mHoja,l,(im,[x,z,h,w],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,-.1,z),cuat.setFromAxisAngle(uy,rnd()*TAU),V(w,h,w))); im.setColorAt(i,col.set(hoja[(rnd()*hoja.length)|0]).multiplyScalar(.72+rnd()*.4)); });
+  // ningún árbol encima de las pantallas del estadio (la copa abarca ~0.6 del ancho a cada lado)
+  for(const p of MED.pantallas||[]) for(let i=cerca.length-1;i>=0;i--){ const [x,z,,w]=cerca[i]; if(Math.hypot(x-p.x,z-p.z)<w*.6+7) cerca.splice(i,1); }
   const grandes=cerca.filter(a=>a[3]>12.5), ch=cerca.filter(a=>a[3]<=12.5); siembra(arbol(7000,.0125,12,true),grandes); siembra(arbol(1500,.025,3,true),ch.filter((_,i)=>i%2)); siembra(arbol(1500,.026,8,true),ch.filter((_,i)=>!(i%2))); siembra(arbol(130,.062,5,false),barrio);
   // palmas junto a la plaza de toros
   { const fr=[]; for(let i=0;i<13;i++){ const g=new THREE.PlaneGeometry(1,1,2,7).toNonIndexed(), p=g.attributes.position; for(let k=0;k<p.count;k++){ const u=p.getX(k), v=p.getY(k)+.5; p.setXYZ(k,u*1.1*(1-v*.8),1.1*v-2.3*v*v-Math.abs(u)*.5,v*3.4); } g.rotateX(-(i%3)*.28); g.rotateY(i/13*TAU+rnd()*.3); fr.push(g); }
