@@ -4,6 +4,36 @@ Recorrido 3D del estadio de Real Cartagena (Cartagena, Colombia): eliges tribuna
 
 **En vivo:** https://estadio3d.stiven.app
 
+[![Vista aérea del estadio de día, con el pin del asiento elegido](capturas/aerea-dia.webp)](https://estadio3d.stiven.app)
+
+## Así se ve
+
+<p align="center">
+  <a href="https://estadio3d.stiven.app"><img src="capturas/recorrido.webp" width="720" alt="Recorrido: la vista aérea gira, pasa de día a noche y baja a la cancha"></a>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="capturas/desde-occidental-baja.webp" alt="Vista desde la occidental baja hacia la oriental"><br><sub>Desde la occidental baja, frente a los bancos</sub></td>
+    <td width="50%"><img src="capturas/desde-occidental-alta.webp" alt="Vista desde la occidental alta, bajo el techo"><br><sub>Desde la occidental alta, bajo el techo</sub></td>
+  </tr>
+  <tr>
+    <td><img src="capturas/desde-oriental.webp" alt="Vista desde la oriental hacia la occidental"><br><sub>Desde la oriental, mirando a la occidental</sub></td>
+    <td><img src="capturas/centro-cancha.webp" alt="Vista desde el centro de la cancha"><br><sub>Centro de la cancha</sub></td>
+  </tr>
+  <tr>
+    <td><img src="capturas/porteria.webp" alt="Vista desde detrás de la portería"><br><sub>Detrás de la portería</sub></td>
+    <td><img src="capturas/tiro-de-esquina.webp" alt="Vista desde el banderín de tiro de esquina"><br><sub>Tiro de esquina, al atardecer</sub></td>
+  </tr>
+  <tr>
+    <td><img src="capturas/noche-norte.webp" alt="Vista nocturna desde la tribuna norte"><br><sub>De noche, desde la tribuna norte</sub></td>
+    <td><img src="capturas/noche-sur.webp" alt="Vista nocturna desde la tribuna sur"><br><sub>De noche, desde la tribuna sur</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="capturas/aerea-noche.webp" alt="Vista aérea de noche con los reflectores encendidos"><br><sub>Vista aérea de noche, con los reflectores encendidos</sub></td>
+  </tr>
+</table>
+
 ## Qué se puede hacer
 
 - Buscar un asiento por sección, fila y número, o tocándolo en el mapa de asientos.
@@ -11,6 +41,7 @@ Recorrido 3D del estadio de Real Cartagena (Cartagena, Colombia): eliges tribuna
 - Cambiar entre día, atardecer y noche (con los reflectores encendidos).
 - Compartir un asiento con el enlace, por ejemplo `#OCA-6/F/10`.
 - Atenuar los controles con el botón del ojo (o la tecla H) para que no tapen la vista.
+- Guardar una captura de la vista con el botón de la cámara.
 
 ## Correrlo en tu equipo
 
@@ -31,6 +62,7 @@ Luego abre http://127.0.0.1:5173. No hay nada que compilar: los archivos se sirv
 - `plano/medidas.json`: todas las medidas, en metros, con origen en el centro de la cancha (+X oriente, +Z sur). Si algo cambia de tamaño o de sitio, se cambia aquí.
 - `modelos/`: el techo de la tribuna occidental y las sillas en `.glb`, con sus fuentes de Blender (`.blend` y los scripts `.py`).
 - `imagenes/`: el escudo, el icono, la foto de la pantalla de carga, las lonas de los bancos y la bandera de Cartagena.
+- `capturas/`: las imágenes de este README, sacadas del propio visor.
 
 ## Licencia
 
