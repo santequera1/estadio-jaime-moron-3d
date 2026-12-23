@@ -7,7 +7,7 @@ Recorrido 3D del estadio de Real Cartagena (Cartagena, Colombia): eliges tribuna
 ## Qué se puede hacer
 
 - Buscar un asiento por sección, fila y número, o tocándolo en el mapa de asientos.
-- Mirar desde el asiento, desde el centro de la cancha o desde el aire.
+- Mirar desde el asiento, desde el centro de la cancha, detrás de cada portería, desde los cuatro banderines de tiro de esquina o desde el aire.
 - Cambiar entre día, atardecer y noche (con los reflectores encendidos).
 - Compartir un asiento con el enlace, por ejemplo `#OCA-6/F/10`.
 - Atenuar los controles con el botón del ojo (o la tecla H) para que no tapen la vista.

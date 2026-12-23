@@ -36,7 +36,7 @@
     --r:16px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;overflow:hidden;background:#05070a;color:var(--txt);font-family:Archivo,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  html,body{height:100%;overflow:hidden;background:#05070a;color:var(--txt);font-family:Archivo,system-ui,sans-serif;-webkit-font-smoothing:antialiased;touch-action:pan-x pan-y}   /* sin zoom de página con dos dedos */
   button,select{font:inherit;color:inherit}
   button{cursor:pointer;background:none;border:0}
   #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
@@ -197,11 +197,27 @@
     .credit{display:none}
     .seg button span{display:none!important}
   }
+  .cel{display:none}
   @media (max-width:560px){
-    .brand{top:14px;left:14px}
-    .topright{top:72px;right:14px}
+    .brand{top:14px;left:14px;gap:9px}
+    .brand .mark{height:40px}
+    .brand strong{font-size:13.5px}
+    /* celular: día/atardecer/noche en la fila del nombre; la cámara baja al sitio de pantalla completa, que aquí no se usa */
+    .topright{top:15px;right:14px}
+    .seg{padding:3px}
+    .seg button{height:32px;min-width:32px;padding:0 8px}
+    #shotBtn{position:fixed;top:72px;right:14px}
+    #fsBtn{display:none}
     .views{top:72px}
     .rightctl{top:126px}
+    .pc{display:none}.cel{display:inline}
+    /* los datos del asiento en una sola fila */
+    .chips{flex-wrap:nowrap;gap:4px}
+    .chip{padding:4px 7px;font-size:min(11px,2.7vw);gap:4px;white-space:nowrap}
+    /* el plano lo más grande posible */
+    .modal-head{padding:14px 14px 4px}
+    .modal-body{padding:8px 10px 14px;gap:14px}
+    .plan-wrap{padding:4px}
   }
 </style>
 <script type="importmap">
@@ -260,9 +276,11 @@
     <div class="menu-title">Punto de vista</div>
     <button data-view="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 11V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5"/><path d="M3 11h18v5H3zM6 16v4M18 16v4"/></svg>Desde mi asiento<span class="ck">✓</span></button>
     <button data-view="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="1.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.5"/></svg>Centro de la cancha<span class="ck">✓</span></button>
+    <button data-view="goal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V6h18v13"/><path d="M3 10.5h18M9 6v13M15 6v13" stroke-width="1.2" opacity=".6"/></svg>Detrás de la portería<span class="ck">✓</span></button>
+    <button data-view="corner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V3l9 3.5L7 10"/><path d="M3 20h18M3 14a6 6 0 0 1 6 6"/></svg>Tiro de esquina<span class="ck">✓</span></button>
     <button data-view="aerial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2l3 6 6 1-4.5 4.3L18 20l-6-3.2L6 20l1.5-6.7L3 9l6-1z"/></svg>Vista aérea<span class="ck">✓</span></button>
   </div>
-  <button id="viewsBtn" class="glass pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>Vistas<span class="car"></span></button>
+  <button id="viewsBtn" class="glass pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="pc">Vistas</span><span class="cel">Ver</span><span class="car"></span></button>
 </div>
 
 <div class="rightctl glass">
@@ -970,8 +988,12 @@ function drawScreens(){
     g.fillText(CONFIG.homeTeam,40,180); g.fillText(CONFIG.awayTeam,40,290);
     g.textAlign='right'; g.font='900 92px Archivo, sans-serif'; g.fillStyle='#ffd400'; g.fillText('0',W-40,184); g.fillText('0',W-40,294);
     g.fillStyle='#c8102e'; g.fillRect(0,H-74,W,74);
-    g.fillStyle='#fff'; g.font='800 40px Archivo, sans-serif'; g.textAlign='center';
-    g.fillText(`${hh}:${mm}  ·  ¡BIENVENIDOS A LA HEROICA!`,W/2,H-36);
+    // la hora es la del reloj de quien mira (no cambia con día, atardecer o noche): se dice "TU HORA"
+    const et='TU HORA ', tx=`${hh}:${mm}  ·  ¡BIENVENIDOS A LA HEROICA!`;
+    g.font='800 40px Archivo, sans-serif'; const fs=Math.min(40,Math.floor(40*(W-56)/g.measureText(et+tx).width));
+    g.font=`800 ${fs}px Archivo, sans-serif`; g.textAlign='left'; let x0=(W-g.measureText(et+tx).width)/2;
+    g.fillStyle='#ffd400'; g.fillText(et,x0,H-36); x0+=g.measureText(et).width;
+    g.fillStyle='#fff'; g.fillText(tx,x0,H-36);
     ledOverlay(g,W,H,4);
     s.tex.needsUpdate=true;
   }
@@ -997,7 +1019,7 @@ function buildSurroundings(){
 }
 
 /* ============================ estado y cámara ============================ */
-const state={ seat:null, mode:'seat', tod:'dia' };
+const state={ seat:null, mode:'seat', tod:'dia', vi:0 };   // vi: qué portería o qué esquina
 let tween=null;
 const look={yaw:0,pitch:0,tYaw:0,tPitch:0};
 let targetFov=62;
@@ -1030,11 +1052,22 @@ function goSeatView(instant=false){
   if(instant){ camera.position.copy(eye); camera.quaternion.copy(q); setLookFromQuat(q); return; }
   flyTo(eye,q,()=>{ setLookFromQuat(q); showHint(); });
 }
-function goField(){
-  const s=seats[state.seat];
-  state.mode='field'; updateModeUI();
-  const eye=new THREE.Vector3(0,1.75,0); const q=quatLooking(eye,new THREE.Vector3(s.x,s.y+2,s.z));
-  targetFov=62;
+// a ras de cancha: el centro mira a tu asiento; detrás de cada portería, o agachado detrás del banderín de córner
+const PORTERIAS=[{n:'sur',sz:1},{n:'norte',sz:-1}];
+const ESQUINAS=[{n:'so',sx:-1,sz:1},{n:'no',sx:-1,sz:-1},{n:'ne',sx:1,sz:-1},{n:'se',sx:1,sz:1}];   // so: la de la foto, mirando a la oriental
+// devuelve [ojo, punto al que mira, fov]; con la pantalla vertical (celular) se abre el ángulo para que quepan el arco o el banderín
+function vistaCampo(){
+  const HL=MED.cancha.largo_z/2, HW=MED.cancha.ancho_x/2, vertical=camera.aspect<1;
+  if(state.mode==='goal'){ const {sz}=PORTERIAS[state.vi%2]; return [new THREE.Vector3(0,2.5,sz*(HL+9)), new THREE.Vector3(0,0.4,0), vertical?76:62]; }   // detrás de las vallas: se ve el arco entero
+  if(state.mode==='corner'){ const {sx,sz}=ESQUINAS[state.vi%4]; return [new THREE.Vector3(sx*(HW+1.1),0.45,sz*(HL+1.1)), new THREE.Vector3(-sx*58,6,sz*(vertical?-19:4)), vertical?84:70]; }
+  const s=seats[state.seat]; return [new THREE.Vector3(0,1.75,0), new THREE.Vector3(s.x,s.y+2,s.z), 62];
+}
+// modo: field (centro), goal o corner; repetir portería o esquina pasa a la siguiente
+function goField(modo='field', vi){
+  if(modo!=='field') state.vi = vi ?? (state.mode===modo ? state.vi+1 : 0);
+  state.mode=modo; updateModeUI();
+  const [eye,tgt,fov]=vistaCampo(); const q=quatLooking(eye,tgt);
+  targetFov=fov;
   flyTo(eye,q,()=>{ setLookFromQuat(q); });
 }
 function goAerial(){
@@ -1044,7 +1077,7 @@ function goAerial(){
   targetFov=50;
   flyTo(pos,q,()=>{ controls.target.copy(tgt); controls.enabled=true; controls.autoRotate=true; controls.update(); });
 }
-function lookMode(){ return state.mode==='seat'||state.mode==='field'; }
+function lookMode(){ return state.mode!=='aerial'; }
 
 /* ============================ selección ============================ */
 const pin=(()=>{ const c=document.createElement('canvas'); c.width=128; c.height=160; const g=c.getContext('2d');
@@ -1067,7 +1100,7 @@ function findSeat(code){
   const row=sec.rows.find(r=>r.label===rowL)||sec.rows[Math.floor(sec.rows.length/2)];
   const n=clamp(parseInt(num)||1,1,row.seats.length); return row.seats[n-1];
 }
-function writeHash(){ const s=seats[state.seat]; if(!s) return; const m=state.mode==='seat'?'':`/${state.mode==='aerial'?'aerea':'cancha'}`; history.replaceState(null,'',`${location.search}#${seatCode(s)}${m}`); }
+function writeHash(){ const s=seats[state.seat]; if(!s) return; const m=state.mode==='seat'?'':'/'+({aerial:'aerea', field:'cancha', goal:'porteria-'+PORTERIAS[state.vi%2].n, corner:'esquina-'+ESQUINAS[state.vi%4].n})[state.mode]; history.replaceState(null,'',`${location.search}#${seatCode(s)}${m}`); }
 
 /* ============================ UI ============================ */
 const selSec=$('selSec'), selRow=$('selRow'), selSeat=$('selSeat');
@@ -1130,8 +1163,8 @@ addEventListener('resize',()=>closePick());
 
 function renderChips(){
   const s=seats[state.seat], tr=sections[s.sec].trib;
-  const sunTxt = s.covered ? '<span class="dot" style="background:#7fb6ff"></span>Bajo techo' : '<span class="dot" style="background:#ffc400"></span>Sin cubierta';
-  $('chips').innerHTML=`<span class="chip">Tribuna <b>${tr.name}</b></span><span class="chip">≈ <b>${Math.round(s.dist)} m</b> de la cancha</span><span class="chip">Altura <b>${Math.round(s.y)} m</b></span><span class="chip">${sunTxt}</span>`;
+  const sunTxt = s.covered ? '<span class="dot" style="background:#7fb6ff"></span>Bajo techo' : '<span class="dot" style="background:#ffc400"></span><span class="pc">Sin cubierta</span><span class="cel">Sin techo</span>';
+  $('chips').innerHTML=`<span class="chip"><span class="pc">Tribuna</span><b>${tr.name}</b></span><span class="chip"><span class="pc">≈</span><b>${Math.round(s.dist)} m</b> de la cancha<span class="cel">· <b>${Math.round(s.y)} m</b> de alto</span></span><span class="chip pc">Altura <b>${Math.round(s.y)} m</b></span><span class="chip">${sunTxt}</span>`;   // en el celular: una sola fila
 }
 function updateModeUI(){
   const sb=$('seatBar'), vb=$('viewBar');
@@ -1140,7 +1173,8 @@ function updateModeUI(){
   else{
     sb.classList.add('hidden'); vb.classList.remove('hidden'); $('chips').classList.add('hidden');
     const alt=$('vbAlt');
-    if(state.mode==='aerial'){ alt.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="1.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.5"/></svg>Cancha`; alt.onclick=goField; }
+    if(state.mode==='aerial'){ alt.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="1.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.5"/></svg>Cancha`; alt.onclick=()=>goField(); }
+    else if(state.mode==='goal'||state.mode==='corner'){ const m=state.mode; alt.innerHTML=document.querySelector(`#viewsMenu [data-view=${m}] svg`).outerHTML+(m==='goal'?'Otra portería':'Otra esquina'); alt.onclick=()=>goField(m); }
     else { alt.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2l3 6 6 1-4.5 4.3L18 20l-6-3.2L6 20l1.5-6.7L3 9l6-1z"/></svg>Vista aérea`; alt.onclick=goAerial; }
   }
   pin.visible = state.mode!=='seat';
@@ -1150,7 +1184,7 @@ function updateModeUI(){
 $('vbBack').onclick=()=>goSeatView();
 $('viewsBtn').onclick=e=>{ e.stopPropagation(); $('viewsMenu').classList.toggle('hidden'); };
 document.addEventListener('click',()=>$('viewsMenu').classList.add('hidden'));
-document.querySelectorAll('#viewsMenu button').forEach(b=>b.onclick=()=>{ const v=b.dataset.view; if(v==='seat') goSeatView(); else if(v==='field') goField(); else goAerial(); });
+document.querySelectorAll('#viewsMenu button').forEach(b=>b.onclick=()=>{ const v=b.dataset.view; if(v==='seat') goSeatView(); else if(v==='aerial') goAerial(); else goField(v); });
 
 /* --- hora del día --- */
 // el cielo de cada hora también ilumina: se convierte una vez en mapa de reflejos
@@ -1184,7 +1218,10 @@ document.querySelectorAll('#todSeg button').forEach(b=>b.onclick=()=>applyTod(b.
 /* --- botones --- */
 let wantShot=false;
 $('shotBtn').onclick=()=>{ wantShot=true; };
-$('fsBtn').onclick=()=>{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); };
+// pantalla completa: el iPhone no la permite en páginas; donde no existe, el botón no se muestra
+const de=document.documentElement, pideFs=de.requestFullscreen?.bind(de)||de.webkitRequestFullscreen?.bind(de);
+if(!pideFs || !(document.fullscreenEnabled||document.webkitFullscreenEnabled)) $('fsBtn').remove();
+else $('fsBtn').onclick=()=>{ if(document.fullscreenElement||document.webkitFullscreenElement) (document.exitFullscreen||document.webkitExitFullscreen).call(document); else pideFs(); };
 function zoom(dir){
   if(lookMode()){ targetFov=clamp(targetFov+dir*9,22,85); }
   else if(state.mode==='aerial'){ const v=camera.position.clone().sub(controls.target); const L2=clamp(v.length()*(dir>0?1.25:0.8),controls.minDistance,controls.maxDistance); camera.position.copy(controls.target).add(v.setLength(L2)); controls.autoRotate=false; }
@@ -1194,7 +1231,7 @@ function lookAtSmooth(target){ const q=quatLooking(camera.position,target); cons
   let dy=e.y-look.tYaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); look.tYaw+=dy; look.tPitch=e.x; }
 $('recBtn').onclick=()=>{
   if(state.mode==='seat'){ lookAtSmooth(new THREE.Vector3(0,0,0)); targetFov=62; }
-  else if(state.mode==='field'){ const s=seats[state.seat]; lookAtSmooth(new THREE.Vector3(s.x,s.y+2,s.z)); }
+  else if(state.mode!=='aerial'){ const [,t,f]=vistaCampo(); lookAtSmooth(t); targetFov=f; }
   else goAerial();
 };
 // ojo: baja la opacidad de todos los controles para que tapen menos la vista (útil en el celular)
@@ -1208,8 +1245,16 @@ function showHint(){ if(hintShown) return; hintShown=true; const h=$('hint'); h.
 /* --- puntero: mirar / hover / click --- */
 const ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
 let drag=null, lastHover=0, hoverId=null;
-canvas.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,cerro:closePick()}; $('tip').classList.add('hidden'); if(lookMode()&&!tween) canvas.setPointerCapture(e.pointerId); if(state.mode==='aerial') controls.autoRotate=false; });
+// dedos en la pantalla: con uno se mira, con dos se acerca o se aleja (pellizco) y ese toque ya no cuenta como clic
+const dedos=new Map(); let pinza=null;
+function entreDedos(){ const [a,b]=[...dedos.values()]; return Math.hypot(a.x-b.x,a.y-b.y)||1; }
+canvas.addEventListener('pointerdown',e=>{
+  dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(dedos.size>1){ if(drag) drag.varios=true; if(dedos.size===2) pinza={d:entreDedos(),fov:targetFov}; return; }
+  drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,cerro:closePick()}; $('tip').classList.add('hidden'); if(lookMode()&&!tween) canvas.setPointerCapture(e.pointerId); if(state.mode==='aerial') controls.autoRotate=false; });
 canvas.addEventListener('pointermove',e=>{
+  const d=dedos.get(e.pointerId); if(d){ d.x=e.clientX; d.y=e.clientY; }
+  if(pinza){ if(lookMode() && !tween && dedos.size>1) targetFov=clamp(pinza.fov*pinza.d/entreDedos(),22,85); return; }
   if(drag && lookMode() && !tween){
     const k=0.0042*(camera.fov/62);
     look.tYaw+=(e.clientX-drag.x)*k; look.tPitch=clamp(look.tPitch+(e.clientY-drag.y)*k,-1.35,1.25);
@@ -1224,10 +1269,18 @@ canvas.addEventListener('pointermove',e=>{
     if(hoverId!==id){ if(hoverId!=null && hoverId!==state.seat) paintSeat(hoverId,seats[hoverId].color); hoverId=id; if(id!=null && id!==state.seat) paintSeat(id,HOVER); }
   }
 });
-canvas.addEventListener('pointerup',e=>{
-  if(!drag) return; const moved=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy), cerro=drag.cerro; drag=null;
-  if(moved<(e.pointerType==='touch'?10:6) && !tween && !cerro){ const id=pickSeat(e); if(id!=null && !(id===state.seat&&state.mode==='seat')){ $('tip').classList.add('hidden'); selectSeat(id); } }
-});
+// se escucha en toda la ventana: si el dedo se suelta fuera del lienzo o el sistema cancela el toque, no queda nada trabado
+function soltar(e,cancelado){
+  dedos.delete(e.pointerId); if(dedos.size<2) pinza=null;
+  if(!drag) return;
+  if(dedos.size){ const r=[...dedos.values()][0]; drag.x=r.x; drag.y=r.y; return; }   // queda un dedo: sigue mirando sin saltar
+  const moved=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy), cerro=drag.cerro, varios=drag.varios; drag=null;
+  if(!cancelado && !varios && moved<(e.pointerType==='touch'?10:6) && !tween && !cerro){ const id=pickSeat(e); if(id!=null && !(id===state.seat&&state.mode==='seat')){ $('tip').classList.add('hidden'); selectSeat(id); } }
+}
+addEventListener('pointerup',e=>soltar(e,false));
+addEventListener('pointercancel',e=>soltar(e,true));
+// Safari en iPhone hace zoom a toda la página con dos dedos aunque se le pida que no: se frena aquí
+for(const ev of ['gesturestart','gesturechange']) document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 canvas.addEventListener('wheel',e=>{ if(lookMode()){ e.preventDefault(); targetFov=clamp(targetFov+e.deltaY*0.03,22,85); } else if(state.mode==='aerial') controls.autoRotate=false; },{passive:false});
 function pickSeat(e){
   ndc.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); ray.setFromCamera(ndc,camera);
@@ -1273,7 +1326,7 @@ function drawPlan(g,W,H,opts={}){
     g.fill(p); g.stroke(p); g.globalAlpha=1;
     if(isSel||isHov){ g.strokeStyle='#fff'; g.lineWidth=Math.max(2,T.sc*0.8); g.stroke(p); }
     if(opts.labels){ g.fillStyle='#1a1a1a'; g.font=`800 ${Math.max(10,T.sc*3.4)}px Archivo, sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(sec.k),T.X(...sec.center),T.Y(...sec.center)); }
-    paths.push([p,sec.idx]);
+    paths.push([p,sec.idx,T.X(...sec.center),T.Y(...sec.center)]);
   }
   if(opts.labels){
     if(roofReport?.fp){ const f=roofReport.fp; g.save(); g.setLineDash([6,5]); g.strokeStyle='rgba(160,200,255,.9)'; g.lineWidth=2;
@@ -1291,7 +1344,8 @@ function drawMini(){ const c=$('mini'); drawPlan(c.getContext('2d'),c.width,c.he
 
 const modal={sec:null,row:0,seat:null,paths:[],hover:null};
 const plan=$('plan'), pg=plan.getContext('2d');
-function openMap(){ const s=seats[state.seat]; modal.sec=s.sec; modal.row=s.row; modal.seat=s.i; $('mapModal').classList.remove('hidden'); renderModal(); }
+function openMap(){ const s=seats[state.seat]; modal.sec=s.sec; modal.row=s.row; modal.seat=s.i; $('mapModal').classList.remove('hidden'); renderModal();
+  $('mapTitle').nextElementSibling.textContent=mapaDirecto()?'Toca una sección para ir allí.':'Toca una sección en el plano y luego elige fila y asiento.'; }
 function closeMap(){ $('mapModal').classList.add('hidden'); }
 function renderModal(){
   modal.paths=drawPlan(pg,plan.width,plan.height,{sel:modal.sec,hover:modal.hover,seat:modal.seat,labels:true});
@@ -1306,12 +1360,16 @@ function renderModal(){
 }
 $('mSeats').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; modal.seat=+b.dataset.id; renderModal(); };
 $('mRow').onchange=()=>{ modal.row=+$('mRow').value; const r=sections[modal.sec].rows[modal.row]; const n=Math.min(seats[modal.seat].num,r.seats.length); modal.seat=r.seats[n-1]; renderModal(); };
-function planHit(e){ const r=plan.getBoundingClientRect(); const x=(e.clientX-r.left)*plan.width/r.width, y=(e.clientY-r.top)*plan.height/r.height;
-  for(const [p,idx] of modal.paths){ pg.lineWidth=14; if(pg.isPointInPath(p,x,y)||pg.isPointInStroke(p,x,y)) return idx; } return null; }
+// cerca: con un dedo casi nunca se cae dentro de una sección pequeña; vale la más cercana a menos de `cerca` px de pantalla
+function planHit(e,cerca=0){ const r=plan.getBoundingClientRect(), k=plan.width/r.width; const x=(e.clientX-r.left)*k, y=(e.clientY-r.top)*k;
+  for(const [p,idx] of modal.paths){ pg.lineWidth=14; if(pg.isPointInPath(p,x,y)||pg.isPointInStroke(p,x,y)) return idx; }
+  let mejor=null, dm=cerca*k; for(const [,idx,cx,cy] of modal.paths){ const d=Math.hypot(cx-x,cy-y); if(d<dm){ dm=d; mejor=idx; } } return mejor; }
+const mapaDirecto=()=>matchMedia('(max-width:820px)').matches;   // en el celular el panel de fila y asiento queda debajo: tocar una sección te lleva de una
 plan.onmousemove=e=>{ const h=planHit(e); if(h!==modal.hover){ modal.hover=h; renderModal(); } };
 plan.onmouseleave=()=>{ modal.hover=null; renderModal(); };
-plan.onclick=e=>{ const h=planHit(e); if(h==null) return; const sec=sections[h]; modal.sec=h; modal.row=Math.min(modal.row,sec.rows.length-1);
-  const r=sec.rows[modal.row]; modal.seat=r.seats[Math.floor(r.seats.length/2)]; renderModal(); };
+plan.onclick=e=>{ const h=planHit(e,26); if(h==null) return; const sec=sections[h]; modal.sec=h; modal.row=Math.min(modal.row,sec.rows.length-1);
+  const r=sec.rows[modal.row]; modal.seat=r.seats[Math.floor(r.seats.length/2)]; renderModal();
+  if(mapaDirecto()){ closeMap(); selectSeat(modal.seat); } };
 $('mGo').onclick=()=>{ closeMap(); selectSeat(modal.seat); };
 $('mapClose').onclick=closeMap;
 $('mapModal').onclick=e=>{ if(e.target.id==='mapModal') closeMap(); };
@@ -1394,7 +1452,11 @@ async function boot(){
   frameLoop();
   await tick();
   $('loader').classList.add('out');
-  setTimeout(()=>{ if(mode==='aerea') goAerial(); else if(mode==='cancha') goField(); else goSeatView(); }, 250);
+  setTimeout(()=>{ const [m,n]=(mode||'').split('-');
+    if(m==='aerea') goAerial(); else if(m==='cancha') goField();
+    else if(m==='porteria') goField('goal',Math.max(0,PORTERIAS.findIndex(p=>p.n===n)));
+    else if(m==='esquina') goField('corner',Math.max(0,ESQUINAS.findIndex(p=>p.n===n)));
+    else goSeatView(); }, 250);
   const covered=seats.filter(s=>s.covered).length;
   console.log(`[estadio] ${seats.length} asientos en ${sections.length} secciones · ${covered} bajo techo`);
   console.log('[estadio] grada alta occidental vs techo:', JSON.stringify(fit));
