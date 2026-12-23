@@ -30,6 +30,10 @@ Luego abre http://127.0.0.1:5173. No hay nada que compilar: los archivos se sirv
 - `modelos/`: el techo de la tribuna occidental y las sillas en `.glb`, con sus fuentes de Blender (`.blend` y los scripts `.py`).
 - `imagenes/`: el escudo, el icono y la foto de la pantalla de carga.
 
+## Licencia
+
+El código está bajo licencia MIT (ver [LICENSE](LICENSE)). El escudo de Real Cartagena y la foto de la pantalla de carga no forman parte de esa licencia.
+
 ## Aviso
 
 Proyecto no oficial, sin relación con Real Cartagena ni con la administración del estadio. Las medidas salen de fotos aéreas y tienen un margen de unos 2 m. El escudo y el nombre de Real Cartagena pertenecen a sus dueños.
