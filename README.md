@@ -33,8 +33,10 @@ Luego abre http://127.0.0.1:5173. No hay nada que compilar: los archivos se sirv
 
 ## Licencia
 
-El código está bajo licencia MIT (ver [LICENSE](LICENSE)). El escudo de Real Cartagena y la foto de la pantalla de carga no forman parte de esa licencia.
+El código está bajo la licencia [PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0) (ver [LICENSE](LICENSE)): se puede usar, copiar y modificar para uso personal, educativo o de investigación, pero no con fines comerciales. Los logos, los escudos y la foto de la pantalla de carga no forman parte de esa licencia.
 
 ## Aviso
 
-Proyecto no oficial, sin relación con Real Cartagena ni con la administración del estadio. Las medidas salen de fotos aéreas y tienen un margen de unos 2 m. El escudo y el nombre de Real Cartagena pertenecen a sus dueños.
+Proyecto no oficial, sin relación con Real Cartagena ni con la administración del estadio. Las medidas salen de fotos aéreas y tienen un margen de unos 2 m.
+
+El código es abierto para uso personal y educativo, no comercial. Este proyecto no busca financiación ni ganancias. Los logos y escudos de Real Cartagena, la Alcaldía de Cartagena y la Gobernación de Bolívar pertenecen a sus dueños.

@@ -333,7 +333,7 @@ const CONFIG = {
     ['CARTAGENA DE INDIAS','#0b0f14','#ffffff'],
     ['¡VAMOS REAL!','#c8102e','#ffffff'],
   ],
-  defaultSeat: 'OCA-6/F/10',
+  defaultSeat: 'OCB-5/M/24',
   medidas: 'plano/medidas.json',
   techo: 'modelos/techo-occidental.glb',
   sillas: ['modelos/silla-cerca.glb','modelos/silla-media.glb','modelos/silla-lejos.glb'],
@@ -1004,11 +1004,21 @@ let targetFov=62;
 
 function seatEye(s){ return new THREE.Vector3(s.x - s.fx*0.03, s.y+EYE, s.z - s.fz*0.03); }
 function quatLooking(from,to){ const cam=new THREE.PerspectiveCamera(); cam.position.copy(from); cam.lookAt(to); return cam.quaternion.clone(); }
+// bajo el techo de occidental se entra y se sale de frente, a la altura del asiento, para no atravesar la cubierta
+function bajoTecho(p){ const f=roofReport?.fp; if(!f||p.y>16) return false; const r=Math.hypot(p.x-f.C[0],p.z-f.C[1]), a=angDeg(p.x,p.z,f.C); return r>f.rMin-1&&r<f.rMax+1&&a>f.aMin-1&&a<f.aMax+1; }
+function frenteTecho(p){ const f=roofReport.fp, r=Math.hypot(p.x-f.C[0],p.z-f.C[1]), k=(f.rMin-5)/r; return new THREE.Vector3(f.C[0]+(p.x-f.C[0])*k, p.y, f.C[1]+(p.z-f.C[1])*k); }
 function flyTo(pos, quat, done, dur){
-  const p0=camera.position.clone(), q0=camera.quaternion.clone();
-  const dist=p0.distanceTo(pos);
-  tween={p0,q0,p1:pos.clone(),q1:quat.clone(),t:0,dur:dur??clamp(0.8+dist/160,0.8,2.4),lift:Math.min(dist*0.22,70),done};
+  const p0=camera.position.clone(), q0=camera.quaternion.clone(), p1=pos.clone();
+  const a=bajoTecho(p0)?frenteTecho(p0):p0.clone(), c=bajoTecho(p1)?frenteTecho(p1):p1.clone();   // tramo recto · arco · tramo recto
+  const tramos=[p0.distanceTo(a), a.distanceTo(c), c.distanceTo(p1)], dist=tramos[0]+tramos[1]+tramos[2];
+  tween={p0,a,c,p1,tramos,dist,q0,q1:quat.clone(),t:0,dur:dur??clamp(0.8+dist/160,0.8,2.4),lift:Math.min(tramos[1]*0.22,70),done};
   controls.enabled=false; controls.autoRotate=false;
+}
+function tweenPos(tw,k,out){
+  let s=k*tw.dist; const [l0,l1,l2]=tw.tramos;
+  if(s<l0) return out.lerpVectors(tw.p0,tw.a,s/l0); s-=l0;
+  if(s<=l1){ const u=l1?s/l1:0; out.lerpVectors(tw.a,tw.c,u); out.y+=Math.sin(Math.PI*u)*tw.lift; return out; } s-=l1;
+  return out.lerpVectors(tw.c,tw.p1,l2?Math.min(1,s/l2):1);
 }
 function setLookFromQuat(q){ const e=new THREE.Euler().setFromQuaternion(q,'YXZ'); look.yaw=look.tYaw=e.y; look.pitch=look.tPitch=e.x; }
 
@@ -1322,7 +1332,7 @@ function frameLoop(){
   detalles?.anima(t);
   if(tween){
     tween.t+=dt/tween.dur; const k=ease(Math.min(tween.t,1));
-    camera.position.lerpVectors(tween.p0,tween.p1,k); camera.position.y+=Math.sin(Math.PI*k)*tween.lift;
+    tweenPos(tween,k,camera.position);
     camera.quaternion.slerpQuaternions(tween.q0,tween.q1,k);
     if(tween.t>=1){ const d=tween.done; tween=null; d&&d(); }
   } else if(lookMode()){
