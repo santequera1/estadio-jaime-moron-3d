@@ -216,6 +216,11 @@
   "altura": 15.6,
   "precision": "media: arena, borde y muro exterior coinciden en la foto enderezada"
  },
+ "bancos": [
+  { "nombre": "gobernacion", "x": -47.2, "z": -20.6, "largo": 6.4, "lona": "imagenes/banco-gobernacion.webp" },
+  { "nombre": "real", "x": -47.2, "z": -0.4, "largo": 3.2, "lona": "imagenes/banco-real.webp" },
+  { "nombre": "alcaldia", "x": -47.2, "z": 20.2, "largo": 6.4, "lona": "imagenes/banco-alcaldia.webp" }
+ ],
  "cancha_suelo": {
   "cesped": "ovalo media recta 43.5, radio 36.8",
   "franja_sintetica": "hasta radio 44.6",

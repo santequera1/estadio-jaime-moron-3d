@@ -226,7 +226,7 @@ export function crearEntorno(ctx){
     baranda([[oa.x_frente-.1,oa.altura_frente+.2,oa.z[0]],[oa.x_frente-.1,oa.altura_frente+.2,oa.z[1]]],.9); baranda([[oa.x_atras+.15,oa.altura_atras+1.05,oa.z[0]],[oa.x_atras+.15,oa.altura_atras+1.05,oa.z[1]]],.7);
     for(const [t,l] of [[MED.norte_alta,-L],[MED.sur_alta,L]]){ const F=arcF(0,l), u=Array.from({length:21},(_,i)=>lerp(t.angulos[0],t.angulos[1],i/20)); baranda(linea(F,u,t.radio_frente-.1,t.altura_frente+.2),.9); baranda(linea(F,u,t.radio_atras+.15,t.altura_atras+1.05),.7); }
     // astas detrás de la oriental
-    for(const z of [-14,-4,6]) pon(MT.blanco,new THREE.CylinderGeometry(.05,.08,8,6).translate(oa.x_atras+.8,oa.altura_atras+4,z));
+    for(const z of [-11,.5,12.5]) pon(MT.blanco,new THREE.CylinderGeometry(.05,.08,8,6).translate(oa.x_atras+.8,oa.altura_atras+4,z));
   })();
 
   /* ============================ fachada occidental ============================ */
