@@ -25,8 +25,10 @@ export function ruido(size, base=4, oct=5, seed=7){
 function lienzo(w,h=w){ const c=document.createElement('canvas'); c.width=w; c.height=h; return [c,c.getContext('2d')]; }
 function tex(c, rep=true, aniso=8){ const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=aniso; if(rep) t.wrapS=t.wrapT=THREE.RepeatWrapping; return t; }
 /* Multiplica el dibujo por ruido para que nada quede de un solo color */
+let RUIDO_N=512;
+export function texturasLivianas(){ RUIDO_N=256; }   // modo básico: la cuarta parte del cálculo de ruido en cada textura
 function ensuciar(g,w,h,amp,base=4,seed=3,grano=10){
-  const N=512, n=ruido(N,base,6,seed), img=g.getImageData(0,0,w,h), d=img.data, r=semilla(seed+1);
+  const N=RUIDO_N, n=ruido(N,base,6,seed), img=g.getImageData(0,0,w,h), d=img.data, r=semilla(seed+1);
   for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=(y*w+x)*4;
     const k=1+(n[((y*N/h)|0)*N+((x*N/w)|0)]-0.5)*amp*2, s=(r()-0.5)*grano;
     d[i]=d[i]*k+s; d[i+1]=d[i+1]*k+s; d[i+2]=d[i+2]*k+s; }
@@ -72,7 +74,7 @@ function caja(w,h,d,x,y,z,ry=0,rx=0,rz=0){ const g=new THREE.BoxGeometry(w,h,d);
 const quad=(a,b,c,d)=>[...a,...b,...c,...a,...c,...d];
 
 export function crearEntorno(ctx){
-  const {world, MED, lampMats, ledMats, sweep, sampleS, ovalF, arcF, shapeAt, noche, liviano}=ctx;
+  const {world, MED, lampMats, ledMats, sweep, sampleS, ovalF, arcF, shapeAt, noche, liviano, basico}=ctx;
   const rnd=semilla(77);
   const matriz=new THREE.Matrix4(), cuat=new THREE.Quaternion(), eul=new THREE.Euler(), V=(x,y,z)=>new THREE.Vector3(x,y,z), col=new THREE.Color();
 
@@ -105,7 +107,7 @@ export function crearEntorno(ctx){
   const linea=(F,us,r,h)=>us.map(u=>{const f=F(u); return [f.cx+f.nx*r,h,f.cz+f.nz*r];});
 
   /* ============================ suelo pintado ============================ */
-  const Z0=-300, X0=-230, LADO=640, PX=liviano?2048:4096, s=PX/LADO;   // en modo liviano: la cuarta parte de píxeles que pintar
+  const Z0=-300, X0=-230, LADO=640, PX=basico?1024:liviano?2048:4096, s=PX/LADO;   // en modo liviano: la cuarta parte de píxeles que pintar; en el básico, la dieciseisava
   /* centro de la avenida Pedro de Heredia: z según x */
   const AV=[[-900,-190],[-230,60],[-100,109],[0,146],[100,183],[200,224],[300,277],[410,335],[1100,700]];
   const zAv=x=>{ for(let i=0;i<AV.length-1;i++) if(x<=AV[i+1][0]) return lerp(AV[i][1],AV[i+1][1],(x-AV[i][0])/(AV[i+1][0]-AV[i][0])); return AV[AV.length-1][1]; };
@@ -377,7 +379,7 @@ export function crearEntorno(ctx){
   // ningún árbol encima de las pantallas del estadio (la copa abarca ~0.6 del ancho a cada lado)
   for(const p of MED.pantallas||[]) for(let i=cerca.length-1;i>=0;i--){ const [x,z,,w]=cerca[i]; if(Math.hypot(x-p.x,z-p.z)<w*.6+7) cerca.splice(i,1); }
   // modo liviano: menos hojas y más grandes, la copa cubre lo mismo
-  const fh=liviano?.38:1, ft=1/Math.sqrt(fh), A=(n,t,sd,det)=>arbol(Math.round(n*fh),t*ft,sd,det);
+  const fh=basico?.15:liviano?.38:1, ft=1/Math.sqrt(fh), A=(n,t,sd,det)=>arbol(Math.round(n*fh),t*ft,sd,det);
   const grandes=cerca.filter(a=>a[3]>12.5), ch=cerca.filter(a=>a[3]<=12.5); siembra(A(7000,.0125,12,true),grandes); siembra(A(1500,.025,3,true),ch.filter((_,i)=>i%2)); siembra(A(1500,.026,8,true),ch.filter((_,i)=>!(i%2))); siembra(A(130,.062,5,false),barrio);
   // palmas junto a la plaza de toros
   { const fr=[]; for(let i=0;i<13;i++){ const g=new THREE.PlaneGeometry(1,1,2,7).toNonIndexed(), p=g.attributes.position; for(let k=0;k<p.count;k++){ const u=p.getX(k), v=p.getY(k)+.5; p.setXYZ(k,u*1.1*(1-v*.8),1.1*v-2.3*v*v-Math.abs(u)*.5,v*3.4); } g.rotateX(-(i%3)*.28); g.rotateY(i/13*TAU+rnd()*.3); fr.push(g); }

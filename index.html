@@ -348,7 +348,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
-import { crearEntorno, ruido, texConcreto, uvMundo } from './entorno.js';
+import { crearEntorno, ruido, texConcreto, uvMundo, texturasLivianas } from './entorno.js';
 import { crearDetalles } from './cancha-detalles.js';
 import { crearFrenteOccidental } from './occidental-detalles.js';
 
@@ -373,6 +373,7 @@ const CONFIG = {
   sillas: ['modelos/silla-cerca.glb','modelos/silla-media.glb','modelos/silla-lejos.glb'],
   lodDist: [14, 55],      // m: hasta aquí silla-cerca, luego silla-media, luego silla-lejos
   lodLiviano: [7, 30],    // lo mismo en modo liviano
+  lodBasico: [4, 18],     // y en modo básico
 };
 
 const ROW_D = 0.80;       // fondo aproximado de cada fila
@@ -422,8 +423,10 @@ const tick = () => new Promise(r=>requestAnimationFrame(()=>r()));
 const col = name => CONFIG.colors[name] || name;
 const DEBUG = new URLSearchParams(location.search).has('debug');
 // modo liviano: Android y equipos con poca memoria. Menos detalle donde en un celular casi no se nota (?liviano lo fuerza, ?completo lo quita)
-const QS = new URLSearchParams(location.search);
-const LIVIANO = !QS.has('completo') && (QS.has('liviano') || /Android/i.test(navigator.userAgent) || (navigator.deviceMemory||8)<=4);
+// el modo básico (Android de gama baja, ver BASICO) va encima del liviano. ?medir muestra tiempos de carga y cuadros por segundo
+const QS = new URLSearchParams(location.search), ANDROID=/Android/i.test(navigator.userAgent), MEM=navigator.deviceMemory||8;
+const LIVIANO = !QS.has('completo') && (QS.has('liviano') || QS.has('basico') || ANDROID || MEM<=4);
+const MEDIR = QS.has('medir');
 
 /* ---------------- marcos: P(u, r) = C(u) + r·N(u) ----------------
    N es la normal hacia afuera (lejos de la cancha); r crece hacia atrás de la grada. */
@@ -507,11 +510,17 @@ const angDeg=(x,z,c)=>{ let a=Math.atan2(z-c[1],x-c[0])/DEG; return a<0?a+360:a;
 const canvas=$('c');
 let renderer;
 try{
-  renderer=new THREE.WebGLRenderer({canvas, antialias:false, powerPreference:'high-performance'});
+  // el suavizado del lienzo solo sirve en el modo básico (dibuja directo, sin efectos); en los celulares casi no cuesta
+  renderer=new THREE.WebGLRenderer({canvas, antialias:LIVIANO, powerPreference:'high-performance'});
 }catch(e){
   $('ldText').textContent='Tu navegador no soporta WebGL2. Prueba con Chrome, Edge o Firefox actualizados.'; throw e;
 }
-const DPR=Math.min(window.devicePixelRatio||1, LIVIANO?1.5:1.75);
+// modo básico: Android con tarjeta gráfica sencilla o 3 GB o menos. Dibuja directo en la pantalla (sin brillo ni sombra de contacto) y con aún menos detalle
+const GPU=(()=>{ try{ const gl=renderer.getContext(), x=gl.getExtension('WEBGL_debug_renderer_info'); return x?String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)):''; }catch(e){ return ''; } })();
+const BASICO = !QS.has('completo') && !QS.has('liviano') && (QS.has('basico') ||
+  (ANDROID && (MEM<=2 || /Mali-(G31|G51|G52|G57|T\d)|Adreno \(TM\) (3\d\d|4\d\d|50\d|51\d|60\d|610)\b|PowerVR/i.test(GPU))));
+if(BASICO) texturasLivianas();
+const DPR=Math.min(window.devicePixelRatio||1, BASICO?1:LIVIANO?1.5:1.75);
 renderer.setPixelRatio(DPR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -612,7 +621,7 @@ const M = {
 /* Suelo del interior pintado de una vez: tierra, franja sintética, alfombra occidental y césped con franjas y desgaste */
 const PISO={x0:-68,x1:56,z0:-101,z1:101};
 function pisoTexture(){
-  const W=LIVIANO?2048:4096, H=Math.round(W*(PISO.x1-PISO.x0)/(PISO.z1-PISO.z0)), c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
+  const W=BASICO?1024:LIVIANO?2048:4096, H=Math.round(W*(PISO.x1-PISO.x0)/(PISO.z1-PISO.z0)), c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
   const k=W/(PISO.z1-PISO.z0), X=z=>(z-PISO.z0)*k, Y=x=>(PISO.x1-x)*k;
   const oval=(l,r)=>{ g.beginPath(); g.moveTo(X(-l),Y(r)); g.lineTo(X(l),Y(r)); g.arc(X(l),Y(0),r*k,-Math.PI/2,Math.PI/2); g.lineTo(X(-l),Y(-r)); g.arc(X(-l),Y(0),r*k,Math.PI/2,Math.PI*1.5); g.closePath(); };
   const mancha=(z,x,r,rgb,a)=>{ const gr=g.createRadialGradient(X(z),Y(x),0,X(z),Y(x),r*k); gr.addColorStop(0,`rgba(${rgb},${a})`); gr.addColorStop(1,`rgba(${rgb},0)`); g.fillStyle=gr; g.fillRect(X(z)-r*k,Y(x)-r*k,2*r*k,2*r*k); };
@@ -720,9 +729,10 @@ function roofPoints(root){
 function fitUnderRoof(piece, tier, pts){
   // menor altura libre entre cada fila de la grada alta y lo que tenga el techo encima
   const C=piece.C, a0=piece.u0, a1=piece.u1;
+  const R=new Float64Array(pts.length/3); for(let k=0;k<pts.length;k+=3) R[k/3]=Math.hypot(pts[k]-C[0],pts[k+2]-C[1]);   // una vez, no por fila
   const clearance=()=>{ const per=tier.rows.map(rw=>{ let minY=Infinity;
       for(let k=0;k<pts.length;k+=3){
-        const x=pts[k], y=pts[k+1], z=pts[k+2], r=Math.hypot(x-C[0],z-C[1]);
+        const x=pts[k], y=pts[k+1], z=pts[k+2], r=R[k/3];
         if(r<rw.r||r>rw.r+rw.depth||y<=rw.h) continue;
         const a=angDeg(x,z,C); if(a<a0||a>a1) continue;
         if(y<minY) minY=y;
@@ -922,7 +932,7 @@ function buildStands(){
 }
 
 /* ---------------- sillas instanciadas con 3 niveles de detalle ---------------- */
-let seatLods=[], seatMat4=null; const lastLod=new THREE.Vector3(1e9,0,0);
+let seatLods=[], seatMat4=null, lodNivel=null; const lastLod=new THREE.Vector3(1e9,0,0);
 function buildSeatMeshes(geos){
   const mat=new THREE.MeshStandardMaterial({color:'#ffffff', vertexColors:true, roughness:0.36, metalness:0});
   seatMat4=new Float32Array(seats.length*16);
@@ -939,13 +949,17 @@ function buildSeatMeshes(geos){
 }
 function updateSeatLOD(force=false){
   const cp=camera.position;
-  if(!seatLods.length || (!force && cp.distanceToSquared(lastLod)<0.8)) return;
+  if(!seatLods.length || (!force && cp.distanceToSquared(lastLod)<(BASICO?9:0.8))) return;
   lastLod.copy(cp);
-  const [dn,dm]=LIVIANO?CONFIG.lodLiviano:CONFIG.lodDist, n2=dn*dn, m2=dm*dm, cnt=[0,0,0];
+  const [dn,dm]=BASICO?CONFIG.lodBasico:LIVIANO?CONFIG.lodLiviano:CONFIG.lodDist, n2=dn*dn, m2=dm*dm, cnt=[0,0,0];
+  // si ninguna silla cambia de detalle no hay nada que volver a subir a la tarjeta gráfica (vista aérea girando, vuelos de lejos)
+  if(!lodNivel) lodNivel=new Uint8Array(seats.length);
+  let cambio=false;
+  for(const s of seats){ const dx=s.x-cp.x, dy=s.y-cp.y, dz=s.z-cp.z, d2=dx*dx+dy*dy+dz*dz, l=d2<n2?0:d2<m2?1:2; lodNivel[s.i]=l; if(l!==s.lod) cambio=true; }
+  if(!cambio) return;
   const MA=seatLods.map(o=>o.mesh.instanceMatrix.array), CA=seatLods.map(o=>o.mesh.instanceColor.array);
   for(const s of seats){
-    const dx=s.x-cp.x, dy=s.y-cp.y, dz=s.z-cp.z, d2=dx*dx+dy*dy+dz*dz;
-    const l=d2<n2?0:d2<m2?1:2, k=cnt[l]++;
+    const l=lodNivel[s.i], k=cnt[l]++;
     MA[l].set(seatMat4.subarray(s.i*16,s.i*16+16),k*16);
     CA[l][k*3]=s.show.r; CA[l][k*3+1]=s.show.g; CA[l][k*3+2]=s.show.b;
     seatLods[l].ids[k]=s.i; s.lod=l; s.slot=k;
@@ -1039,7 +1053,7 @@ function buildLona(){
 let entorno=null; const nocheMats=[];
 function accesosAnillo(){ const [a,b,c]=pieces; return {sNW:a.u0, sN0:a.u1, sN1:b.u0, sE0:b.u1-4, sE1:c.u0, sSW:c.u1}; }
 function buildSurroundings(){
-  entorno=crearEntorno({world, MED, lampMats, ledMats, sweep, sampleS, ovalF, arcF, shapeAt, noche:nocheMats, accesos:accesosAnillo(), liviano:LIVIANO});
+  entorno=crearEntorno({world, MED, lampMats, ledMats, sweep, sampleS, ovalF, arcF, shapeAt, noche:nocheMats, accesos:accesosAnillo(), liviano:LIVIANO, basico:BASICO});
 }
 
 /* ============================ estado y cámara ============================ */
@@ -1411,6 +1425,18 @@ $('legend').innerHTML=`<span><i style="background:${PLAN_COL.baja}"></i>Grada ba
 const clock=new THREE.Clock(); let scoreT=0, aoAerea=null;
 /* Si el equipo no llega a ~24 cuadros por segundo, baja la calidad por pasos: sin sombra de contacto, luego menos píxeles */
 const cal={t:0,n:0,nivel:0};
+// ?medir: cuánto tardó cada paso de la carga y cuántos cuadros por segundo da el equipo
+const medida={marcas:[],cuadros:0};
+function mostrarMedida(){
+  const m=medida.marcas; m.push(['fin',performance.now()]);
+  const pasos=m.slice(0,-1).map(([t,a],i)=>`${((m[i+1][1]-a)/1000).toFixed(1).padStart(5)} s  ${t.replace('…','')}`).join('\n');
+  const cab=`${BASICO?'básico':LIVIANO?'liviano':'completo'} · ${GPU||'tarjeta gráfica ?'}\n${navigator.deviceMemory??'?'} GB · ${navigator.hardwareConcurrency||'?'} núcleos · ${innerWidth}×${innerHeight} ×${devicePixelRatio}\n${(performance.now()/1000).toFixed(1).padStart(5)} s  CARGA TOTAL\n${pasos}`;
+  const box=document.createElement('div'); box.style.cssText='position:fixed;left:8px;top:70px;z-index:50;max-width:calc(100vw - 16px);padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.75);color:#fff;font:11px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;pointer-events:none';
+  document.body.appendChild(box);
+  let t0=performance.now(), c0=medida.cuadros;
+  setInterval(()=>{ const t=performance.now(), fps=(medida.cuadros-c0)*1000/(t-t0); t0=t; c0=medida.cuadros;
+    box.textContent=`${cab}\n\n${Math.round(fps)} cuadros/s · píxeles ×${renderer.getPixelRatio()} · calidad bajada ${cal.nivel}`; },1000);
+}
 function calidad(dt){
   if(document.hidden||cal.nivel>2||clock.elapsedTime<4) return; cal.t+=dt; cal.n++;
   if(cal.t<3) return; const fps=cal.n/cal.t; cal.t=cal.n=0; if(fps>=24) return;
@@ -1423,7 +1449,7 @@ function frameLoop(){
     tween.t+=dt/tween.dur; const k=ease(Math.min(tween.t,1));
     tweenPos(tween,k,camera.position);
     camera.quaternion.slerpQuaternions(tween.q0,tween.q1,k);
-    if(tween.t>=1){ const d=tween.done; tween=null; d&&d(); }
+    if(tween.t>=1){ const d=tween.done; tween=null; updateSeatLOD(true); d&&d(); }   // al llegar, el detalle de las sillas queda exacto
   } else if(lookMode()){
     const a=1-Math.exp(-dt*14); look.yaw=lerp(look.yaw,look.tYaw,a); look.pitch=lerp(look.pitch,look.tPitch,a);
     camera.rotation.set(look.pitch,look.yaw,0,'YXZ');
@@ -1438,7 +1464,8 @@ function frameLoop(){
   for(const tx of adTextures) tx.offset.x=(tx.offset.x+dt*0.035)%1;
   if(pin.visible){ pin.position.y=seats[state.seat].y+1.2+Math.sin(t*3)*0.35; }
   scoreT+=dt; if(scoreT>15){ scoreT=0; drawScreens(); }
-  composer.render();
+  if(BASICO) renderer.render(scene,camera); else composer.render();
+  if(MEDIR) medida.cuadros++;
   if(wantShot){ wantShot=false; canvas.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`jaime-moron-${seats[state.seat]?seatCode(seats[state.seat]).replaceAll('/','-'):'vista'}.png`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast('Captura guardada'); }); }
   requestAnimationFrame(frameLoop);
 }
@@ -1447,7 +1474,8 @@ addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.upd
 /* ============================ arranque ============================ */
 function firstMesh(root){ let m=null; root.traverse(o=>{ if(o.isMesh&&!m) m=o; }); return m; }
 async function boot(){
-  const step=async(txt,pct)=>{ $('ldText').textContent=txt; $('ldBar').style.width=pct+'%'; await tick(); await tick(); };
+  if(MEDIR) medida.marcas.push(['página, three.js y letra',0]);
+  const step=async(txt,pct)=>{ if(MEDIR) medida.marcas.push([txt,performance.now()]); $('ldText').textContent=txt; $('ldBar').style.width=pct+'%'; await tick(); await tick(); };
   try{ await Promise.race([document.fonts.load('900 40px Archivo'), new Promise(r=>setTimeout(r,1500))]); }catch(e){}
   await step('Leyendo las medidas del estadio…',8);
   let roofGltf, seatGltfs;
@@ -1482,11 +1510,13 @@ async function boot(){
   applyTod('dia');
   selectSeat(id,false);
   // los sombreadores se preparan antes del primer cuadro; donde se puede, sin congelar la página.
-  // Se compilan para la imagen intermedia de los efectos (rt): la escena se dibuja ahí, no directo en la pantalla
-  await step('Preparando la imagen…',97); try{ renderer.setRenderTarget(rt); await renderer.compileAsync(scene,camera); }catch(e){} renderer.setRenderTarget(null);
+  // Se compilan para la imagen intermedia de los efectos (rt): la escena se dibuja ahí, no directo en la pantalla (salvo en modo básico)
+  await step('Preparando la imagen…',97); try{ renderer.setRenderTarget(BASICO?null:rt); await renderer.compileAsync(scene,camera); }catch(e){} renderer.setRenderTarget(null);
+  if(MEDIR) medida.marcas.push(['primer cuadro',performance.now()]);
   frameLoop();
   await tick();
   $('loader').classList.add('out');
+  if(MEDIR) mostrarMedida();
   setTimeout(()=>{ const [m,n]=(mode||'').split('-');
     if(m==='aerea') goAerial(); else if(m==='cancha') goField();
     else if(m==='porteria') goField('goal',Math.max(0,PORTERIAS.findIndex(p=>p.n===n)));
