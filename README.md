@@ -27,6 +27,7 @@ Luego abre http://127.0.0.1:5173. No hay nada que compilar: los archivos se sirv
 - `index.html`: la página, la cancha, las gradas, las sillas, la luz y la pantalla de carga.
 - `entorno.js`: el exterior del estadio, la plaza de toros, las calles, los árboles y el barrio.
 - `cancha-detalles.js`: las porterías con su red, los bancos de suplentes y las banderas.
+- `occidental-detalles.js`: entre la occidental baja y la alta, el muro con baranda, los descansos con escalera, los letreros de módulo y las barandas de los extremos.
 - `plano/medidas.json`: todas las medidas, en metros, con origen en el centro de la cancha (+X oriente, +Z sur). Si algo cambia de tamaño o de sitio, se cambia aquí.
 - `modelos/`: el techo de la tribuna occidental y las sillas en `.glb`, con sus fuentes de Blender (`.blend` y los scripts `.py`).
 - `imagenes/`: el escudo, el icono, la foto de la pantalla de carga, las lonas de los bancos y la bandera de Cartagena.

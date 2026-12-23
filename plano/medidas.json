@@ -71,8 +71,18 @@
    154.7,
    205.3
   ],
-  "altura_frente": 5.5,
-  "altura_atras": 9.8
+  "altura_frente": 6.2,
+  "altura_atras": 9.8,
+  "frente": {
+   "nota": "fotos desde occidental: la alta arranca ~1.2 m sobre el pasillo entre gradas (antes 5.5 por foto aerea). Delante de la fila A un pasillo tras un muro con baranda amarilla y pilastras; en cada escalera entre secciones un descanso verde que sobresale y una escalera que baja de lado (hacia el norte) al pasillo entre gradas",
+   "pasillo": 1.3,
+   "muro": 0.85,
+   "baranda": 1.1,
+   "pilastras_cada": 4.5,
+   "descanso_largo": 2.6,
+   "descanso_fondo": 1.55,
+   "escalera_ancho": 1.3
+  }
  },
  "occidental_techo": {
   "centro": [
