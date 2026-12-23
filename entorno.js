@@ -72,7 +72,7 @@ function caja(w,h,d,x,y,z,ry=0,rx=0,rz=0){ const g=new THREE.BoxGeometry(w,h,d);
 const quad=(a,b,c,d)=>[...a,...b,...c,...a,...c,...d];
 
 export function crearEntorno(ctx){
-  const {world, MED, lampMats, ledMats, sweep, sampleS, ovalF, arcF, shapeAt, noche}=ctx;
+  const {world, MED, lampMats, ledMats, sweep, sampleS, ovalF, arcF, shapeAt, noche, liviano}=ctx;
   const rnd=semilla(77);
   const matriz=new THREE.Matrix4(), cuat=new THREE.Quaternion(), eul=new THREE.Euler(), V=(x,y,z)=>new THREE.Vector3(x,y,z), col=new THREE.Color();
 
@@ -105,7 +105,7 @@ export function crearEntorno(ctx){
   const linea=(F,us,r,h)=>us.map(u=>{const f=F(u); return [f.cx+f.nx*r,h,f.cz+f.nz*r];});
 
   /* ============================ suelo pintado ============================ */
-  const Z0=-300, X0=-230, LADO=640, PX=4096, s=PX/LADO;
+  const Z0=-300, X0=-230, LADO=640, PX=liviano?2048:4096, s=PX/LADO;   // en modo liviano: la cuarta parte de píxeles que pintar
   /* centro de la avenida Pedro de Heredia: z según x */
   const AV=[[-900,-190],[-230,60],[-100,109],[0,146],[100,183],[200,224],[300,277],[410,335],[1100,700]];
   const zAv=x=>{ for(let i=0;i<AV.length-1;i++) if(x<=AV[i+1][0]) return lerp(AV[i][1],AV[i+1][1],(x-AV[i][0])/(AV[i+1][0]-AV[i][0])); return AV[AV.length-1][1]; };
@@ -376,7 +376,9 @@ export function crearEntorno(ctx){
   const siembra=(g,l)=>inst(g,mHoja,l,(im,[x,z,h,w],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,-.1,z),cuat.setFromAxisAngle(uy,rnd()*TAU),V(w,h,w))); im.setColorAt(i,col.set(hoja[(rnd()*hoja.length)|0]).multiplyScalar(.72+rnd()*.4)); });
   // ningún árbol encima de las pantallas del estadio (la copa abarca ~0.6 del ancho a cada lado)
   for(const p of MED.pantallas||[]) for(let i=cerca.length-1;i>=0;i--){ const [x,z,,w]=cerca[i]; if(Math.hypot(x-p.x,z-p.z)<w*.6+7) cerca.splice(i,1); }
-  const grandes=cerca.filter(a=>a[3]>12.5), ch=cerca.filter(a=>a[3]<=12.5); siembra(arbol(7000,.0125,12,true),grandes); siembra(arbol(1500,.025,3,true),ch.filter((_,i)=>i%2)); siembra(arbol(1500,.026,8,true),ch.filter((_,i)=>!(i%2))); siembra(arbol(130,.062,5,false),barrio);
+  // modo liviano: menos hojas y más grandes, la copa cubre lo mismo
+  const fh=liviano?.38:1, ft=1/Math.sqrt(fh), A=(n,t,sd,det)=>arbol(Math.round(n*fh),t*ft,sd,det);
+  const grandes=cerca.filter(a=>a[3]>12.5), ch=cerca.filter(a=>a[3]<=12.5); siembra(A(7000,.0125,12,true),grandes); siembra(A(1500,.025,3,true),ch.filter((_,i)=>i%2)); siembra(A(1500,.026,8,true),ch.filter((_,i)=>!(i%2))); siembra(A(130,.062,5,false),barrio);
   // palmas junto a la plaza de toros
   { const fr=[]; for(let i=0;i<13;i++){ const g=new THREE.PlaneGeometry(1,1,2,7).toNonIndexed(), p=g.attributes.position; for(let k=0;k<p.count;k++){ const u=p.getX(k), v=p.getY(k)+.5; p.setXYZ(k,u*1.1*(1-v*.8),1.1*v-2.3*v*v-Math.abs(u)*.5,v*3.4); } g.rotateX(-(i%3)*.28); g.rotateY(i/13*TAU+rnd()*.3); fr.push(g); }
     const cg=mergeGeometries(fr); cg.computeVertexNormals(); const pal=[[108,62],[104,74],[111,50],[106,108],[112,122],[118,40],[150,12],[160,18],[172,8],[140,165]], tr=new THREE.CylinderGeometry(.16,.26,1,7).translate(0,.5,0);
@@ -413,7 +415,7 @@ export function crearEntorno(ctx){
   /* barrio lejano: cajas y copas mínimas que se pierden en la bruma */
   { const C=[], A=[]; for(let i=0;i<17000;i++){ const a=rnd()*TAU, d=590+Math.pow(rnd(),1.5)*1350, x=cx+Math.cos(a)*d, z=Math.sin(a)*d; if(z<-1250||cercaDe(x,z)||Math.abs(dAv(x,z))<24) continue; (i%5<3?C:A).push([Math.round(x/11)*11+rnd()*2,Math.round(z/15)*15+rnd()*3]); }
     inst(cajaB,std({}),C,(im,[x,z],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,-.6,z),cuat.setFromAxisAngle(uy,z>0?-Math.atan(.39):0),V(8+rnd()*4,3.5+rnd()*rnd()*7,10+rnd()*4))); im.setColorAt(i,col.set(rnd()<.45?zinc[(rnd()*8)|0]:muros[(rnd()*12)|0]).multiplyScalar(.7+rnd()*.25)); },false);
-    const co=new THREE.IcosahedronGeometry(1,1); co.translate(0,.7,0); inst(co,std({}),A,(im,[x,z],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,0,z),cuat.setFromAxisAngle(uy,i),V(4+rnd()*4,3+rnd()*2.6,4+rnd()*4))); im.setColorAt(i,col.set(hoja[i%6]).multiplyScalar(.5+rnd()*.25)); },false); }
+    const co=new THREE.IcosahedronGeometry(1,liviano?0:1); co.translate(0,.7,0); /* liviano: copas lejanas más simples, igual quedan en la bruma */inst(co,std({}),A,(im,[x,z],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,0,z),cuat.setFromAxisAngle(uy,i),V(4+rnd()*4,3+rnd()*2.6,4+rnd()*4))); im.setColorAt(i,col.set(hoja[i%6]).multiplyScalar(.5+rnd()*.25)); },false); }
 
   /* ============================ volcado y noche ============================ */
   for(const [m,l] of lote){ const me=new THREE.Mesh(mergeGeometries(l.map(g=>{ if(!g.attributes.normal) g.computeVertexNormals(); return g; })),m); me.castShadow=me.receiveShadow=true; world.add(me); }

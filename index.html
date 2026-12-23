@@ -372,6 +372,7 @@ const CONFIG = {
   techo: 'modelos/techo-occidental.glb',
   sillas: ['modelos/silla-cerca.glb','modelos/silla-media.glb','modelos/silla-lejos.glb'],
   lodDist: [14, 55],      // m: hasta aquí silla-cerca, luego silla-media, luego silla-lejos
+  lodLiviano: [7, 30],    // lo mismo en modo liviano
 };
 
 const ROW_D = 0.80;       // fondo aproximado de cada fila
@@ -420,6 +421,9 @@ const $ = id => document.getElementById(id);
 const tick = () => new Promise(r=>requestAnimationFrame(()=>r()));
 const col = name => CONFIG.colors[name] || name;
 const DEBUG = new URLSearchParams(location.search).has('debug');
+// modo liviano: Android y equipos con poca memoria. Menos detalle donde en un celular casi no se nota (?liviano lo fuerza, ?completo lo quita)
+const QS = new URLSearchParams(location.search);
+const LIVIANO = !QS.has('completo') && (QS.has('liviano') || /Android/i.test(navigator.userAgent) || (navigator.deviceMemory||8)<=4);
 
 /* ---------------- marcos: P(u, r) = C(u) + r·N(u) ----------------
    N es la normal hacia afuera (lejos de la cancha); r crece hacia atrás de la grada. */
@@ -507,7 +511,7 @@ try{
 }catch(e){
   $('ldText').textContent='Tu navegador no soporta WebGL2. Prueba con Chrome, Edge o Firefox actualizados.'; throw e;
 }
-const DPR=Math.min(window.devicePixelRatio||1, 1.75);
+const DPR=Math.min(window.devicePixelRatio||1, LIVIANO?1.5:1.75);
 renderer.setPixelRatio(DPR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -519,13 +523,14 @@ const camera=new THREE.PerspectiveCamera(62, innerWidth/innerHeight, 0.1, 9000);
 camera.rotation.order='YXZ';
 camera.position.set(330,240,380); camera.lookAt(0,0,0);
 
-const rt=new THREE.WebGLRenderTarget(innerWidth*DPR, innerHeight*DPR, {type:THREE.HalfFloatType, samples:4});
+const rt=new THREE.WebGLRenderTarget(innerWidth*DPR, innerHeight*DPR, {type:THREE.HalfFloatType, samples:LIVIANO?2:4});
 const composer=new EffectComposer(renderer, rt);
 composer.setPixelRatio(DPR); composer.setSize(innerWidth, innerHeight);
 composer.addPass(new RenderPass(scene,camera));
 // sombra de contacto (oclusión ambiental)
 const gtao=new GTAOPass(scene,camera,innerWidth,innerHeight);
 gtao.blendIntensity=0.95; composer.addPass(gtao);
+if(LIVIANO) gtao.enabled=false;   // vuelve a dibujar toda la escena en cada cuadro: es lo que más pesa en el celular
 function ajustarAO(aerea){ gtao.updateGtaoMaterial(aerea?{radius:5,distanceExponent:1.4,thickness:6,scale:1.15,samples:12,distanceFallOff:1}:{radius:1.2,distanceExponent:1.3,thickness:1.5,scale:1.1,samples:12,distanceFallOff:1}); }
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2), 0.2, 0.5, 0.9);
 composer.addPass(bloom);
@@ -539,7 +544,7 @@ controls.target.set(0,6,0); controls.autoRotateSpeed=0.35;
 /* ============================ luces ============================ */
 const hemi=new THREE.HemisphereLight('#cfe4ff','#6b6a4a',1); scene.add(hemi);
 const sun=new THREE.DirectionalLight('#fff',3);
-sun.castShadow=true; sun.shadow.mapSize.set(4096,4096);
+sun.castShadow=true; sun.shadow.mapSize.setScalar(LIVIANO?2048:4096);
 Object.assign(sun.shadow.camera,{left:-215,right:215,top:215,bottom:-215,near:10,far:1100});
 sun.shadow.bias=-0.0003; sun.shadow.normalBias=0.12; sun.shadow.autoUpdate=false; sun.target.position.set(40,0,10);
 scene.add(sun); scene.add(sun.target);
@@ -607,7 +612,7 @@ const M = {
 /* Suelo del interior pintado de una vez: tierra, franja sintética, alfombra occidental y césped con franjas y desgaste */
 const PISO={x0:-68,x1:56,z0:-101,z1:101};
 function pisoTexture(){
-  const W=4096, H=Math.round(W*(PISO.x1-PISO.x0)/(PISO.z1-PISO.z0)), c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
+  const W=LIVIANO?2048:4096, H=Math.round(W*(PISO.x1-PISO.x0)/(PISO.z1-PISO.z0)), c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
   const k=W/(PISO.z1-PISO.z0), X=z=>(z-PISO.z0)*k, Y=x=>(PISO.x1-x)*k;
   const oval=(l,r)=>{ g.beginPath(); g.moveTo(X(-l),Y(r)); g.lineTo(X(l),Y(r)); g.arc(X(l),Y(0),r*k,-Math.PI/2,Math.PI/2); g.lineTo(X(-l),Y(-r)); g.arc(X(-l),Y(0),r*k,Math.PI/2,Math.PI*1.5); g.closePath(); };
   const mancha=(z,x,r,rgb,a)=>{ const gr=g.createRadialGradient(X(z),Y(x),0,X(z),Y(x),r*k); gr.addColorStop(0,`rgba(${rgb},${a})`); gr.addColorStop(1,`rgba(${rgb},0)`); g.fillStyle=gr; g.fillRect(X(z)-r*k,Y(x)-r*k,2*r*k,2*r*k); };
@@ -624,8 +629,8 @@ function pisoTexture(){
   for(let i=0;i<130;i++){ const sg=rnd()<.5?-1:1; mancha(sg*(57+rnd()*24),(rnd()-.5)*62,1+rnd()*4,'140,122,72',.10+rnd()*.26); }
   for(const sg of [-1,1]){ mancha(sg*51,0,4.5,'150,130,82',.42); mancha(sg*41.5,0,1.6,'150,130,82',.3); }
   g.restore();
-  const n=ruido(512,6,6,17), img=g.getImageData(0,0,W,H), d=img.data;
-  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=(y*W+x)*4, q=(1+(n[((y>>3)&511)*512+((x>>3)&511)]-.5)*.45)*(.93+rnd()*.14); d[i]*=q; d[i+1]*=q; d[i+2]*=q; }
+  const n=ruido(512,6,6,17), img=g.getImageData(0,0,W,H), d=img.data, sh=Math.log2(W)-9;   // el grano mide lo mismo en metros a 4096 o a 2048
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=(y*W+x)*4, q=(1+(n[((y>>sh)&511)*512+((x>>sh)&511)]-.5)*.45)*(.93+rnd()*.14); d[i]*=q; d[i+1]*=q; d[i+2]*=q; }
   g.putImageData(img,0,0);
   const t=canvasTex(c,false); t.anisotropy=16; return t;
 }
@@ -936,7 +941,7 @@ function updateSeatLOD(force=false){
   const cp=camera.position;
   if(!seatLods.length || (!force && cp.distanceToSquared(lastLod)<0.8)) return;
   lastLod.copy(cp);
-  const n2=CONFIG.lodDist[0]**2, m2=CONFIG.lodDist[1]**2, cnt=[0,0,0];
+  const [dn,dm]=LIVIANO?CONFIG.lodLiviano:CONFIG.lodDist, n2=dn*dn, m2=dm*dm, cnt=[0,0,0];
   const MA=seatLods.map(o=>o.mesh.instanceMatrix.array), CA=seatLods.map(o=>o.mesh.instanceColor.array);
   for(const s of seats){
     const dx=s.x-cp.x, dy=s.y-cp.y, dz=s.z-cp.z, d2=dx*dx+dy*dy+dz*dz;
@@ -1034,7 +1039,7 @@ function buildLona(){
 let entorno=null; const nocheMats=[];
 function accesosAnillo(){ const [a,b,c]=pieces; return {sNW:a.u0, sN0:a.u1, sN1:b.u0, sE0:b.u1-4, sE1:c.u0, sSW:c.u1}; }
 function buildSurroundings(){
-  entorno=crearEntorno({world, MED, lampMats, ledMats, sweep, sampleS, ovalF, arcF, shapeAt, noche:nocheMats, accesos:accesosAnillo()});
+  entorno=crearEntorno({world, MED, lampMats, ledMats, sweep, sampleS, ovalF, arcF, shapeAt, noche:nocheMats, accesos:accesosAnillo(), liviano:LIVIANO});
 }
 
 /* ============================ estado y cámara ============================ */
@@ -1404,12 +1409,12 @@ $('legend').innerHTML=`<span><i style="background:${PLAN_COL.baja}"></i>Grada ba
 
 /* ============================ bucle ============================ */
 const clock=new THREE.Clock(); let scoreT=0, aoAerea=null;
-/* Si el equipo no llega a ~24 cuadros por segundo, baja la calidad por pasos */
+/* Si el equipo no llega a ~24 cuadros por segundo, baja la calidad por pasos: sin sombra de contacto, luego menos píxeles */
 const cal={t:0,n:0,nivel:0};
 function calidad(dt){
-  if(document.hidden||cal.nivel>1||clock.elapsedTime<4) return; cal.t+=dt; cal.n++;
+  if(document.hidden||cal.nivel>2||clock.elapsedTime<4) return; cal.t+=dt; cal.n++;
   if(cal.t<3) return; const fps=cal.n/cal.t; cal.t=cal.n=0; if(fps>=24) return;
-  cal.nivel++; if(cal.nivel===1) gtao.enabled=false; else { renderer.setPixelRatio(1); composer.setPixelRatio(1); }
+  cal.nivel++; if(gtao.enabled) gtao.enabled=false; else { const d=renderer.getPixelRatio()>1?1:0.75; renderer.setPixelRatio(d); composer.setPixelRatio(d); }
 }
 function frameLoop(){
   const dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
@@ -1476,6 +1481,9 @@ async function boot(){
   const id=findSeat(code) ?? findSeat(CONFIG.defaultSeat) ?? 0;
   applyTod('dia');
   selectSeat(id,false);
+  // los sombreadores se preparan antes del primer cuadro; donde se puede, sin congelar la página.
+  // Se compilan para la imagen intermedia de los efectos (rt): la escena se dibuja ahí, no directo en la pantalla
+  await step('Preparando la imagen…',97); try{ renderer.setRenderTarget(rt); await renderer.compileAsync(scene,camera); }catch(e){} renderer.setRenderTarget(null);
   frameLoop();
   await tick();
   $('loader').classList.add('out');
