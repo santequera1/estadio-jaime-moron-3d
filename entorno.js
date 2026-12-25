@@ -8,6 +8,7 @@ import { crearDollarcity } from './dollarcity.js';
 import { crearRejas } from './rejas.js';
 import { crearAccesoNorte } from './acceso-norte.js';
 import { crearCostillas } from './costillas.js';
+import { crearFachadaSur } from './fachada-sur.js';
 
 const TAU = Math.PI*2, DEG = Math.PI/180;
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -304,6 +305,7 @@ export function crearEntorno(ctx){
   const luces=[]; const posteG=[];
   const enAv=(x,d)=>{ const a=Math.atan((zAv(x+5)-zAv(x-5))/10); return [x-d*Math.sin(a), zAv(x)+d*Math.cos(a), a]; };
   const rejas=crearRejas({world,MED,MT,pon,caja,std,enAv,basico,liviano});
+  crearFachadaSur({MED,MT,pon,caja,std,sweep,ovalF,arcF,sampleS,accesos:ctx.accesos,enAv});
   for(const [x0,x1] of [[80,122],[150,196]]){ const [ax,az,a]=enAv((x0+x1)/2,0), l=(x1-x0)*1.08; pon(MT.blanco,caja(l,.35,5.6,ax,4.4,az,-a)); pon(MT.vidrio,caja(l-2,2.4,3.4,ax,2.3,az,-a)); pon(MT.claro,caja(l,1,4,ax,.5,az,-a)); }
   const poste=(x,z,h,ang,brazo=2.2)=>{ pon(MT.metal,new THREE.CylinderGeometry(.07,.13,h,6).translate(x,h/2,z)); const c=Math.cos(ang),s2=Math.sin(ang); pon(MT.metal,caja(brazo,.08,.08,x+c*brazo/2,h,z+s2*brazo/2,-ang)); pon(MT.blanco,caja(.7,.12,.28,x+c*brazo,h-.03,z+s2*brazo,-ang)); luces.push(x+c*brazo,h-.2,z+s2*brazo); };
   for(let x=-220;x<=410;x+=28) for(const d of [-18,18]){ const [px,pz,a]=enAv(x+(d>0?14:0),d); poste(px,pz,9.5,a-Math.sign(d)*Math.PI/2); }
