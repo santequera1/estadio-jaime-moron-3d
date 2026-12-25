@@ -354,6 +354,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { crearEntorno, ruido, texConcreto, uvMundo, texturasLivianas } from './entorno.js';
 import { crearDetalles } from './cancha-detalles.js';
 import { crearFrenteOccidental } from './occidental-detalles.js';
+import { crearInflable } from './inflable.js';
 
 /* =====================================================================
    CONFIGURACIÓN
@@ -782,7 +783,7 @@ function setupRoof(gltf){
 }
 
 /* ---------------- suelo, cancha ---------------- */
-let detalles=null, frenteOcc=null;
+let detalles=null, frenteOcc=null, inflable=null;
 function buildPitch(){
   const {x0,x1,z0,z1}=PISO, g=new THREE.BufferGeometry();
   // la planta sigue el borde del anillo bajo; al occidente llega hasta debajo de la grada
@@ -821,6 +822,7 @@ function buildPitch(){
 
   // porterías, bancos y banderas; la red no entra en el cálculo de sombras de contacto
   detalles=crearDetalles({world,MED,aniso:Math.min(8,renderer.capabilities.getMaxAnisotropy())});
+  inflable=crearInflable({world,MED,aniso:Math.min(8,renderer.capabilities.getMaxAnisotropy()),basico:BASICO});
   const verAO=gtao.overrideVisibility.bind(gtao); gtao.overrideVisibility=()=>{ verAO(); detalles.redes.forEach(o=>o.visible=false); };
   // vallas LED: oriental y detrás de los arcos
   const base=adTexture();
@@ -1469,7 +1471,7 @@ else $('hdBtn').onclick=()=>{ cal.hd=!cal.hd; $('hdBtn').setAttribute('aria-pres
   Object.assign(cal,{t0:0,n:0,nivel:0,prev:0,fin:false}); toast(cal.hd?'HD: más nítido, puede ir más lento':'Calidad automática'); };
 function frameLoop(){
   const dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
-  detalles?.anima(t);
+  detalles?.anima(t); inflable?.anima(t);
   if(tween){
     tween.t+=dt/tween.dur; const k=ease(Math.min(tween.t,1));
     tweenPos(tween,k,camera.position);

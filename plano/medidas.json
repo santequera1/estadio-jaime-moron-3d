@@ -226,6 +226,8 @@
   "altura": 15.6,
   "precision": "media: arena, borde y muro exterior coinciden en la foto enderezada"
  },
+ "dollarcity": { "x": 11, "z_fachada": -145, "ancho": 21, "fondo": 24, "portico": 6.5, "anden": 7.6, "nota": "cruzando la calle detrás de la norte; sitio y tamaño estimados con Street View, +-3 m" },
+ "inflable": { "x": 71, "z": -61, "piso": 5.6, "altura": 6, "mira_a": [-60, 10], "lona": "imagenes/inflable-electrolit.webp", "nota": "sitio y tamaño aproximados: terraza entre la oriental y la norte" },
  "bancos": [
   { "nombre": "gobernacion", "x": -47.2, "z": -20.6, "largo": 6.4, "lona": "imagenes/banco-gobernacion.webp" },
   { "nombre": "real", "x": -47.2, "z": -0.4, "largo": 3.2, "lona": "imagenes/banco-real.webp" },

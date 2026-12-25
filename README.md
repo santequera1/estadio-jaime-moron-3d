@@ -59,9 +59,11 @@ Luego abre http://127.0.0.1:5173. No hay nada que compilar: los archivos se sirv
 - `entorno.js`: el exterior del estadio, la plaza de toros, las calles, los árboles y el barrio.
 - `cancha-detalles.js`: las porterías con su red, los bancos de suplentes y las banderas.
 - `occidental-detalles.js`: entre la occidental baja y la alta, el muro con baranda, los descansos con escalera, los letreros de módulo y las barandas de los extremos.
+- `inflable.js`: la botella inflable de la terraza entre la oriental y la norte.
+- `dollarcity.js`: el Dollarcity que queda frente a la tribuna norte, cruzando la calle.
 - `plano/medidas.json`: todas las medidas, en metros, con origen en el centro de la cancha (+X oriente, +Z sur). Si algo cambia de tamaño o de sitio, se cambia aquí.
 - `modelos/`: el techo de la tribuna occidental y las sillas en `.glb`, con sus fuentes de Blender (`.blend` y los scripts `.py`).
-- `imagenes/`: el escudo, el icono, la foto de la pantalla de carga, las lonas de los bancos y la bandera de Cartagena.
+- `imagenes/`: el escudo, el icono, la foto de la pantalla de carga, las lonas de los bancos y del inflable y la bandera de Cartagena.
 - `capturas/`: las imágenes de este README, sacadas del propio visor.
 
 ## Licencia
@@ -72,4 +74,4 @@ El código está bajo la licencia [PolyForm Noncommercial 1.0.0](https://polyfor
 
 Proyecto no oficial, sin relación con Real Cartagena ni con la administración del estadio. Las medidas salen de fotos aéreas y tienen un margen de unos 2 m.
 
-El código es abierto para uso personal y educativo, no comercial. Este proyecto no busca financiación ni ganancias. Los logos y escudos de Real Cartagena, la Alcaldía de Cartagena y la Gobernación de Bolívar pertenecen a sus dueños.
+El código es abierto para uso personal y educativo, no comercial. Este proyecto no busca financiación ni ganancias. Los logos y escudos de Real Cartagena, la Alcaldía de Cartagena, la Gobernación de Bolívar, Electrolit y Dollarcity pertenecen a sus dueños; que aparezcan no significa que patrocinen o respalden el proyecto.

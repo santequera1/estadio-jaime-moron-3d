@@ -4,6 +4,7 @@
    porque así se leen en la foto (norte a la izquierda, oriente arriba). */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { crearDollarcity } from './dollarcity.js';
 
 const TAU = Math.PI*2, DEG = Math.PI/180;
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -311,7 +312,7 @@ export function crearEntorno(ctx){
   for(const [x0,x1] of [[80,122],[150,196]]){ const [ax,az,a]=enAv((x0+x1)/2,0), l=(x1-x0)*1.08; pon(MT.blanco,caja(l,.35,5.6,ax,4.4,az,-a)); pon(MT.vidrio,caja(l-2,2.4,3.4,ax,2.3,az,-a)); pon(MT.claro,caja(l,1,4,ax,.5,az,-a)); }
   const poste=(x,z,h,ang,brazo=2.2)=>{ pon(MT.metal,new THREE.CylinderGeometry(.07,.13,h,6).translate(x,h/2,z)); const c=Math.cos(ang),s2=Math.sin(ang); pon(MT.metal,caja(brazo,.08,.08,x+c*brazo/2,h,z+s2*brazo/2,-ang)); pon(MT.blanco,caja(.7,.12,.28,x+c*brazo,h-.03,z+s2*brazo,-ang)); luces.push(x+c*brazo,h-.2,z+s2*brazo); };
   for(let x=-220;x<=410;x+=28) for(const d of [-18,18]){ const [px,pz,a]=enAv(x+(d>0?14:0),d); poste(px,pz,9.5,a-Math.sign(d)*Math.PI/2); }
-  for(let x=-220;x<=410;x+=32) poste(x,-139,8,Math.PI/2); for(let z=-280;z<50;z+=34) poste(-135.5,z,8,Math.PI);
+  const DC=MED.dollarcity; for(let x=-220;x<=410;x+=32) poste(DC&&Math.abs(x-DC.x)<DC.ancho/2?DC.x-DC.ancho/2-1:x,-139,8,Math.PI/2); for(let z=-280;z<50;z+=34) poste(-135.5,z,8,Math.PI);
   for(const [z,x] of [[-86,-103],[-60,-119],[62,-101],[40,-119],[-70,112],[-20,112],[30,112],[110,80],[130,88],[-122,40],[-122,75],[150,125]]) poste(x,z,9,rnd()*TAU,1.2);
 
   /* ============================ vegetación ============================ */
@@ -371,6 +372,11 @@ export function crearEntorno(ctx){
   };
   const uy=V(0,1,0), cajaB=new THREE.BoxGeometry(1,1,1).translate(0,.5,0);
   const muros=['#e9e5dc','#ddd6c8','#cfc8ba','#c9b9a0','#b98a6c','#a9705a','#d8d2c6','#bfc4c2','#c4b28a','#e6e2da','#d9cbb4','#9fb0ae'], zinc=['#8f8e8a','#a5a39d','#76736d','#9b8c7f','#8a5c48','#7b6a5e','#b8b5ae','#6f6d6a'], placa=['#a9a59b','#bcb8ad','#8f8b82','#cfcbc0','#9a8f80'];
+  // lote del Dollarcity: lo que cae encima se encoge y se entierra en vez de borrarse, para no cambiar el azar del resto del barrio
+  if(DC){ const enLote=(x,z,m,f)=>Math.abs(x-DC.x)<DC.ancho/2+m && z-f<DC.z_fachada+DC.anden && z+f>DC.z_fachada-DC.fondo-.5;
+    for(const l of [casas,techosA,techosP,edif]) for(const c of l) if(enLote(c[0],c[1],c[2]/2-.3,c[4]/2)){ c[2]=c[4]=.001; c[3]=-5; }
+    for(const c of barrio) if(enLote(c[0],c[1],c[3]*.45,c[3]*.45)) c[2]=c[3]=.001;
+    for(let i=0;i<ptsCasa.length;i+=3) if(enLote(ptsCasa[i],ptsCasa[i+2],1,0)) ptsCasa[i+1]=-50; }
   const mCasa=std({map:texFachada()}), mEd=std({map:texEdificio()});
   inst(cajaB,mCasa,casas,(im,[x,z,w,h,d,a],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,-.3,z),cuat.setFromAxisAngle(uy,-a),V(w,h+.3,d))); im.setColorAt(i,col.set(muros[(rnd()*muros.length)|0]).multiplyScalar(.75+rnd()*.25)); });
   const dos=deTriangulos([...quad([-.5,0,.5],[.5,0,.5],[.5,1,0],[-.5,1,0]),...quad([.5,0,-.5],[-.5,0,-.5],[-.5,1,0],[.5,1,0]),-.5,0,-.5,-.5,0,.5,-.5,1,0,.5,0,.5,.5,0,-.5,.5,1,0]);
@@ -408,6 +414,7 @@ export function crearEntorno(ctx){
     for(const d of [-14.2,-10.2,-6.4,6.4,10.2,14.2]) for(let x=-215;x<405;x+=10+rnd()*38){ const [px,pz,a]=enAv(x,d); L.push([px,pz,-a+(d<0?0:Math.PI)]); }
     for(let x=-215;x<405;x+=14+rnd()*50) L.push([x,-133+(rnd()<.5?2.1:-2.1),rnd()<.5?0:Math.PI]); for(let z=-280;z<40;z+=16+rnd()*40) L.push([-142+(rnd()<.5?2.2:-2.2),z,Math.PI/2]);
     inst(cg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.25}),L,(im,[x,z,a],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,0,z),cuat.setFromAxisAngle(uy,a),V(1,1,1))); im.setColorAt(i,col.set(paint[(rnd()*paint.length)|0])); });
+    const dc=crearDollarcity({world,MED,noche,basico}); if(dc) inst(cg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.25}),dc.carros,(im,[x,z,a],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,.07,z),cuat.setFromAxisAngle(uy,a),V(1,1,1))); im.setColorAt(i,col.set(['#c4c7c9','#eceded','#e8e8e6'][i])); });
     const bus=(x,z,a,c1,c2)=>{ const p=(m,g)=>{ g.rotateY(a); g.translate(x,0,z); pon(m,g); }; p(std({color:c1,roughness:.4}),new THREE.BoxGeometry(11.5,2.7,2.5).translate(0,1.85,0)); p(MT.vidrio,new THREE.BoxGeometry(10.8,.95,2.54).translate(0,2.35,0)); p(std({color:c2,roughness:.4}),new THREE.BoxGeometry(11.54,.5,2.53).translate(0,.95,0)); for(const u of [-3.7,3.6]) p(MT.negro,new THREE.BoxGeometry(.95,.95,2.56).translate(u,.48,0)); };
     bus(-95,-86,0,'#e4e4e0','#b3262b'); bus(-93.5,42,Math.PI/2-.35,'#ecece8','#3f8a45'); for(const [x,d,c] of [[135,2.2,'#2f8f86'],[20,-2.2,'#2f8f86'],[250,-2.2,'#2f8f86']]){ const [px,pz,a]=enAv(x,d); bus(px,pz,-a,'#e6e8e6',c); } }
 
