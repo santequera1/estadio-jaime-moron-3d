@@ -99,6 +99,18 @@
   "altura_atras": 12.3,
   "archivo": "modelos/techo-occidental.glb"
  },
+ "occidental_fachada": {
+  "nota": "contado y estimado en fotos-jaime-moron/vista-aerea2.jpg; los vanos se cuentan de sur a norte desde 0. codo = altura donde dobla la costilla; viga = alturas de abajo y de arriba",
+  "pliegues": 34,
+  "codo": 8.6,
+  "viga": [10.2, 11.5],
+  "puertas": [
+   { "vanos": [3, 4], "marquesina": true },
+   { "vanos": [13] },
+   { "vanos": [15, 16], "marquesina": true },
+   { "vanos": [29, 30], "marquesina": true }
+  ]
+ },
  "oriental_alta": {
   "x_frente": 66.7,
   "x_atras": 83.6,
@@ -225,6 +237,45 @@
   "radio": 53,
   "altura": 15.6,
   "precision": "media: arena, borde y muro exterior coinciden en la foto enderezada"
+ },
+ "acceso_norte": {
+  "nota": "alturas y vanos estimados con una captura de Street View; faltan fotos de frente. niveles = piso de la rejilla, techo de la rejilla, piso de la persiana, techo de la persiana",
+  "porton": { "ancho": 9.6, "alto": 4.66 },
+  "edificio": { "alto": 7.3, "niveles": [1.7, 2.95, 3.9, 6.35],
+   "poligono": [[-4, -111], [-4, -117], [-22, -115], [-41, -107], [-38, -99], [-25, -105]],
+   "fachadas": [
+    { "de": 0, "a": 1, "vanos": ["rejilla"] },
+    { "de": 1, "a": 2, "vanos": ["persiana", "persiana", "persiana"] },
+    { "de": 2, "a": 3, "vanos": ["persiana", "persiana", "bloque", "bloque"] },
+    { "de": 3, "a": 4, "vanos": ["bloque", "bloque"] }
+   ],
+   "reflectores": [[-9, -114.8], [-39.5, -105.5]] }
+ },
+ "rejas": {
+  "nota": "recorrido aproximado con Street View y las calles del modelo; puntos [x,z]. {avenida:d, de, a} = paralela a la avenida a d metros del eje, entre esas x. Falta confirmar con un mapa: extremo oriental de la curva y sitio de los portones",
+  "baja": { "muro": 1.15, "alto": 2.3, "columnas": 3, "paso": 0.15, "tramos": [
+   [[-24, -114.5], [-70, -114.5]],
+   [[-78, -114.5], [-131.5, -114.5], [-131.5, -34]],
+   [[-128, 33], [-128, 45]],
+   [[-128, 52], [-128, 75], [-80, 94]]
+  ] },
+  "curva": { "alto": 2.6, "paso": 0.2, "tramos": [
+   [[7, -117], [7.4, -121.5], [10, -124.3], [325, -124.3]],
+   { "avenida": -21.5, "de": -88, "a": 131 },
+   { "avenida": -21.5, "de": 138, "a": 298 },
+   { "avenida": -21.5, "de": 305, "a": 405 }
+  ] },
+  "portones": [
+   { "tipo": "baja", "de": [-78, -114.5], "a": [-70, -114.5] },
+   { "tipo": "baja", "de": [-128, 45], "a": [-128, 52] },
+   { "tipo": "curva", "avenida": -21.5, "de": 131, "a": 138 },
+   { "tipo": "curva", "avenida": -21.5, "de": 298, "a": 305 }
+  ],
+  "bolardos": [[6.2, -123], [6.2, -124.4], [6.2, -125.8], [6.2, -127.2], [6.2, -128.4], [3.8, -123.6], [3.8, -125], [3.8, -126.4], [3.8, -127.8]],
+  "bordillos": [
+   [[-78.2, -115], [-78.6, -119], [-80, -123], [-83, -126.6], [-88, -128.6], [-131, -128.6]],
+   [[-69.8, -115], [-69.4, -119], [-68, -123], [-65, -126.6], [-60, -128.6], [-12, -128.6]]
+  ]
  },
  "dollarcity": { "x": 11, "z_fachada": -145, "ancho": 21, "fondo": 24, "portico": 6.5, "anden": 7.6, "nota": "cruzando la calle detrás de la norte; sitio y tamaño estimados con Street View, +-3 m" },
  "inflable": { "x": 71, "z": -61, "piso": 5.6, "altura": 6, "mira_a": [-60, 10], "lona": "imagenes/inflable-electrolit.webp", "nota": "sitio y tamaño aproximados: terraza entre la oriental y la norte" },

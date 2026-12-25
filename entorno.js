@@ -5,6 +5,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crearDollarcity } from './dollarcity.js';
+import { crearRejas } from './rejas.js';
+import { crearAccesoNorte } from './acceso-norte.js';
+import { crearCostillas } from './costillas.js';
 
 const TAU = Math.PI*2, DEG = Math.PI/180;
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -202,7 +205,7 @@ export function crearEntorno(ctx){
     // acceso norte: la puerta que cierra el estadio
     const zN=-(L+R+.2);
     pon(MT.concreto,caja(4.2,6.6,.5,-7.1,3.3,zN)); pon(MT.concreto,caja(4.2,6.6,.5,7.1,3.3,zN)); pon(MT.concreto,caja(10.2,1.9,.6,0,5.65,zN)); pon(MT.tope,caja(17,.35,3.2,0,6.75,zN));
-    for(const x of [-2.5,2.5]){ pon(MT.amarillo,caja(4.8,4.5,.12,x,2.3,zN)); for(let k=-2;k<=2;k++) pon(MT.oscuro,caja(.07,4.4,.16,x+k*.95,2.3,zN)); }
+    crearAccesoNorte({MED,MT,pon,caja,prisma,std,zN,basico});
     pon(MT.verde,caja(10.5,.05,17,-.3,.03,zN+9)); pon(MT.concreto,caja(.35,4.6,5,-6.6,2.3,zN+2.5)); pon(MT.concreto,caja(.35,4.6,5,5.7,2.3,zN+2.5));
     // túnel oriental
     pon(MT.negro,caja(.4,4.6,7,66.2,2.3,-.5)); pon(MT.amarillo,caja(.12,3,3.6,65.9,1.5,-.5)); { const T=MED.oriental_alta.tunel, xa=MED.oriental_alta.x_frente, zc=(T.z[0]+T.z[1])/2, w=T.z[1]-T.z[0]; pon(MT.verde,caja(T.fondo+5,.1,w,xa+T.fondo/2-2.3,h+.03,zc)); pon(MT.negro,caja(.2,3,w,xa+T.fondo+.1,h+1.1,zc)); } pon(MT.tope,caja(5.2,.45,7,64.4,h-.22,-.5)); pon(MT.verde,caja(14,.05,5.2,59,.03,-.5));
@@ -211,7 +214,6 @@ export function crearEntorno(ctx){
     const cuerpo=(p,y)=>{ prisma(p,0,y,MT.bloque,MT.losa,4); };
     cuerpo([[-87,61],[-83,68],[-69,73],[-68,79],[-54,80],[-52,67],[-71,66]],5.6);
     cuerpo([[47,67.5],[47,79],[61,79],[62,75],[75,71],[87,64],[84,60],[62,66.5]],5.6);
-    cuerpo([[-117,-4],[-111,-4],[-105,-25],[-99,-38],[-107,-41],[-115,-22]],6.2);
     cuerpo([[111,9.5],[117,9],[117,-15],[111,-15]],6.2);
     // bloques de escaleras a los lados de la occidental
     prisma([[-91,-55],[-80,-54],[-74.5,-60],[-78,-73],[-90,-68]],0,8.6,MT.bloque,MT.losa,4); prisma([[93,-53],[81,-52],[74.5,-60],[78,-73],[92,-66]],0,8.6,MT.bloque,MT.losa,4);
@@ -241,16 +243,11 @@ export function crearEntorno(ctx){
     const fuera=[[-77,-79],[-58,-87.5],[-41,-94.5],[-27.5,-96],[-27.5,-104],[27.5,-104],[27.5,-93],[49,-85.5],[76.5,-76]];
     prisma([...arco,...fuera],0,yD,MT.claro,MT.piso,5);
     const b=fuera.map(([z,x])=>[x,yD,z]); baranda(b.slice(0,5),1); baranda(b.slice(5),1);
-    // muro plegado
-    const N=78, pos=[], y0=yD, y1=10.2;
-    for(let i=0;i<N;i++){ const u=lerp(a0+.8,a1-.8,i/N), v=lerp(a0+.8,a1-.8,(i+1)/N), r0=i%2?R+.15:R+1.75, r1=i%2?R+1.75:R+.15; const [z,x]=pt(u,r0), [w,t]=pt(v,r1); pos.push(...quad([t,y0,w],[x,y0,z],[x,y1,z],[t,y1,w])); }
-    const pleg=deTriangulos(pos); const mP=MT.concreto.clone(); mP.side=THREE.DoubleSide; mP.color.set('#aaa598'); pon(mP,pleg,5);
+    // muro en pliegues, costillas, viga y entradas
+    const y1=10.2; crearCostillas({MED,MT,pon,std,sweep,F,a0,a1,R,yD,pt,quad,deTriangulos,basico});
     const u=Array.from({length:61},(_,i)=>lerp(a0,a1,i/60));
-    pon(MT.concreto,sweep(F,u,[[R,y1],[R+2.1,y1],[R+2.1,y1+1.35],[R,y1+1.35]]),6);
     // ventanas corridas bajo el techo
     pon(MT.vidrio,sweep(F,u,[[R-.2,y1+1.3],[R-.2,y1+1.95]]));
-    // puertas y marquesinas sobre la terraza
-    for(const a of [159,170,190,201]){ const [z,x]=pt(a,R+2.6), ry=-a*DEG; pon(MT.amarillo,caja(.2,2.6,3,x,yD+1.3,z,ry)); pon(MT.tope,caja(3.2,.3,8,x-.8*1,yD+3.1,z,ry)); }
     // terrazas bajas con cubierta blanca
     for(const [p,q] of [[[-76,-78.4],[-58,-86]],[[-58,-86],[-41,-93]],[[29,-91.2],[49,-84]],[[49,-84],[75,-75]]]){ const dz=q[0]-p[0], dx=q[1]-p[1], l=Math.hypot(dz,dx); pon(MT.blanco,caja(2.6,.3,l+.4,(p[1]+q[1])/2,yD+.02,(p[0]+q[0])/2,Math.atan2(dx,dz))); }
     // torre del letrero
@@ -265,9 +262,6 @@ export function crearEntorno(ctx){
     const rampa=(t0,t1,b0,b1)=>{ const A=[t0[1],yD,t0[0]],B=[t1[1],yD,t1[0]],Cc=[b1[1],.05,b1[0]],D=[b0[1],.05,b0[0]], g=v=>[v[0],0,v[2]]; const f=std({map:tConc,color:'#8b867b',side:THREE.DoubleSide}); pon(f,deTriangulos([...quad(D,Cc,B,A),...quad(g(D),D,A,g(A)),...quad(Cc,g(Cc),g(B),B)]),5); baranda([A,D],1); baranda([B,Cc],1); };
     rampa([-27.5,-103.5],[-19.5,-103.5],[-32,-126],[-13,-128]); rampa([18,-103.5],[27.5,-103.5],[11,-128],[31,-125]);
     for(const [z0,z1] of [[-27.5,-19.8],[18.3,27.5]]) for(let z=z0+.3;z<z1;z+=.42) pon(MT.amarillo,caja(.07,2.3,.07,-103.7,yD+1.15,z));
-    // cerca del parqueadero
-    const cerca=p=>{ for(let i=0;i<p.length-1;i++){ const [z0,x0]=p[i],[z1,x1]=p[i+1], l=Math.hypot(z1-z0,x1-x0), ry=Math.atan2(x1-x0,z1-z0); pon(MT.bloque,caja(.25,.8,l,(x0+x1)/2,.4,(z0+z1)/2,ry),4); for(let t=.2;t<l;t+=.4) pon(MT.amarillo,caja(.05,1.3,.05,lerp(x0,x1,t/l),1.4,lerp(z0,z1,t/l))); } };
-    cerca([[-114.5,-72],[-114.5,-131.5],[-34,-131.5]]); cerca([[33,-128],[45,-128]]); cerca([[52,-128],[75,-128],[94,-80]]);
   })();
 
   /* ============================ plaza de toros ============================ */
@@ -309,6 +303,7 @@ export function crearEntorno(ctx){
   /* ============================ avenida: estaciones, postes ============================ */
   const luces=[]; const posteG=[];
   const enAv=(x,d)=>{ const a=Math.atan((zAv(x+5)-zAv(x-5))/10); return [x-d*Math.sin(a), zAv(x)+d*Math.cos(a), a]; };
+  const rejas=crearRejas({world,MED,MT,pon,caja,std,enAv,basico,liviano});
   for(const [x0,x1] of [[80,122],[150,196]]){ const [ax,az,a]=enAv((x0+x1)/2,0), l=(x1-x0)*1.08; pon(MT.blanco,caja(l,.35,5.6,ax,4.4,az,-a)); pon(MT.vidrio,caja(l-2,2.4,3.4,ax,2.3,az,-a)); pon(MT.claro,caja(l,1,4,ax,.5,az,-a)); }
   const poste=(x,z,h,ang,brazo=2.2)=>{ pon(MT.metal,new THREE.CylinderGeometry(.07,.13,h,6).translate(x,h/2,z)); const c=Math.cos(ang),s2=Math.sin(ang); pon(MT.metal,caja(brazo,.08,.08,x+c*brazo/2,h,z+s2*brazo/2,-ang)); pon(MT.blanco,caja(.7,.12,.28,x+c*brazo,h-.03,z+s2*brazo,-ang)); luces.push(x+c*brazo,h-.2,z+s2*brazo); };
   for(let x=-220;x<=410;x+=28) for(const d of [-18,18]){ const [px,pz,a]=enAv(x+(d>0?14:0),d); poste(px,pz,9.5,a-Math.sign(d)*Math.PI/2); }
@@ -392,6 +387,8 @@ export function crearEntorno(ctx){
   const siembra=(g,l)=>inst(g,mHoja,l,(im,[x,z,h,w],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,-.1,z),cuat.setFromAxisAngle(uy,rnd()*TAU),V(w,h,w))); im.setColorAt(i,col.set(hoja[(rnd()*hoja.length)|0]).multiplyScalar(.72+rnd()*.4)); });
   // ningún árbol encima de las pantallas del estadio (la copa abarca ~0.6 del ancho a cada lado)
   for(const p of MED.pantallas||[]) for(let i=cerca.length-1;i>=0;i--){ const [x,z,,w]=cerca[i]; if(Math.hypot(x-p.x,z-p.z)<w*.6+7) cerca.splice(i,1); }
+  // frente a las persianas del acceso norte no hay árboles; se encogen en vez de borrarse para no cambiar el azar del resto
+  if(MED.acceso_norte) for(const c of cerca) if(c[0]>-25&&c[0]<-4&&c[1]<-116) c[2]=c[3]=.001;
   // modo liviano: menos hojas y más grandes, la copa cubre lo mismo
   // básico: además, copas de 4 bolas en vez de 9 y la mitad de los árboles del barrio
   const fh=basico?.06:liviano?.38:1, ft=1/Math.sqrt(fh), A=(n,t,sd,det)=>arbol(Math.round(n*fh),t*ft,sd,det&&!basico);
@@ -445,5 +442,5 @@ export function crearEntorno(ctx){
   for(let i=0;i<luces.length/3;i++) charco.setMatrixAt(i,matriz.compose(V(luces[i*3],.06,luces[i*3+2]),cuat.identity(),V(40,1,40))); charco.frustumCulled=false; world.add(charco);
   function tG2(){ const [c,g]=lienzo(128), q=g.createRadialGradient(64,64,0,64,64,64); q.addColorStop(0,'rgba(255,255,255,.5)'); q.addColorStop(.25,'rgba(255,255,255,.26)'); q.addColorStop(.55,'rgba(255,255,255,.07)'); q.addColorStop(.8,'rgba(255,255,255,.012)'); q.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=q; g.fillRect(0,0,128,128); return tex(c,false); }
   const halos=[brillo(luces,'#ffd9a0',7),brillo(ptsCasa,'#ffbf73',2.6)];
-  return { hora(P){ halos.forEach(o=>{ o.material.opacity=P.city; o.visible=P.city>0; }); charco.material.opacity=P.city>.9?.6:P.city*.25; charco.visible=P.city>0; }, arboles:cerca.length+barrio.length, casas:casas.length };
+  return { hora(P){ halos.forEach(o=>{ o.material.opacity=P.city; o.visible=P.city>0; }); charco.material.opacity=P.city>.9?.6:P.city*.25; charco.visible=P.city>0; }, telas:rejas?rejas.telas:[], arboles:cerca.length+barrio.length, casas:casas.length };
 }

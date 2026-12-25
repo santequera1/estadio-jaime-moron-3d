@@ -824,7 +824,8 @@ function buildPitch(){
   // porterías, bancos y banderas; la red no entra en el cálculo de sombras de contacto
   detalles=crearDetalles({world,MED,aniso:Math.min(8,renderer.capabilities.getMaxAnisotropy())});
   inflable=crearInflable({world,MED,aniso:Math.min(8,renderer.capabilities.getMaxAnisotropy()),basico:BASICO});
-  const verAO=gtao.overrideVisibility.bind(gtao); gtao.overrideVisibility=()=>{ verAO(); detalles.redes.forEach(o=>o.visible=false); };
+  const verAO=gtao.overrideVisibility.bind(gtao); gtao.overrideVisibility=()=>{ verAO(); detalles.redes.forEach(o=>o.visible=false); entorno?.telas.forEach(m=>m.visible=false); };
+  const finAO=gtao.restoreVisibility.bind(gtao); gtao.restoreVisibility=()=>{ finAO(); entorno?.telas.forEach(m=>m.visible=true); };   // las cintas de las rejas, igual que las redes
   // vallas LED: oriental y detrás de los arcos
   const base=adTexture();
   const board=(x,z,len,rotY)=>{

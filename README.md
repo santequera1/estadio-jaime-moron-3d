@@ -61,6 +61,9 @@ Luego abre http://127.0.0.1:5173. No hay nada que compilar: los archivos se sirv
 - `occidental-detalles.js`: entre la occidental baja y la alta, el muro con baranda, los descansos con escalera, los letreros de módulo y las barandas de los extremos.
 - `inflable.js`: la botella inflable de la terraza entre la oriental y la norte.
 - `dollarcity.js`: el Dollarcity que queda frente a la tribuna norte, cruzando la calle.
+- `acceso-norte.js`: los portones de la tribuna norte y el edificio de persianas amarillas que tienen al lado.
+- `costillas.js`: la fachada de la occidental, con sus pliegues, costillas y entradas.
+- `rejas.js`: la reja baja (norte y occidental) y la reja curva de la calle, con sus portones y bolardos. El recorrido está en `medidas.json`.
 - `plano/medidas.json`: todas las medidas, en metros, con origen en el centro de la cancha (+X oriente, +Z sur). Si algo cambia de tamaño o de sitio, se cambia aquí.
 - `modelos/`: el techo de la tribuna occidental y las sillas en `.glb`, con sus fuentes de Blender (`.blend` y los scripts `.py`).
 - `imagenes/`: el escudo, el icono, la foto de la pantalla de carga, las lonas de los bancos y del inflable y la bandera de Cartagena.
