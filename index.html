@@ -291,6 +291,9 @@
     <button data-view="goal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V6h18v13"/><path d="M3 10.5h18M9 6v13M15 6v13" stroke-width="1.2" opacity=".6"/></svg>Detrás de la portería<span class="ck">✓</span></button>
     <button data-view="corner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V3l9 3.5L7 10"/><path d="M3 20h18M3 14a6 6 0 0 1 6 6"/></svg>Tiro de esquina<span class="ck">✓</span></button>
     <button data-view="aerial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2l3 6 6 1-4.5 4.3L18 20l-6-3.2L6 20l1.5-6.7L3 9l6-1z"/></svg>Vista aérea<span class="ck">✓</span></button>
+    <div class="menu-title">De cerca</div>
+    <button data-view="inflable"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4v3h-4z"/><path d="M10 5C7.5 6.5 6.5 8 6.5 10.5V20a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-9.5C17.5 8 16.5 6.5 14 5"/><path d="M6.5 12h11M6.5 17h11" opacity=".6"/></svg>Inflable de Electrolit<span class="ck">✓</span></button>
+    <button data-view="dollarcity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9M3 9h18M9 20v-6h6v6"/></svg>Dollarcity<span class="ck">✓</span></button>
   </div>
   <button id="viewsBtn" class="glass pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="pc">Vistas</span><span class="cel">Ver</span><span class="car"></span></button>
 </div>
@@ -551,7 +554,8 @@ composer.addPass(new OutputPass());
 
 const controls=new OrbitControls(camera, canvas);
 controls.enabled=false; controls.enableDamping=true; controls.dampingFactor=0.07;
-controls.minDistance=45; controls.maxDistance=520; controls.maxPolarAngle=1.42;
+// límites de la órbita en la vista aérea: distancia mínima, máxima y ángulo desde arriba (al ver un lugar de cerca se cambian, ver orbitar)
+const AEREA=[45,520,1.42]; [controls.minDistance,controls.maxDistance,controls.maxPolarAngle]=AEREA;
 controls.target.set(0,6,0); controls.autoRotateSpeed=0.35;
 
 /* ============================ luces ============================ */
@@ -1128,9 +1132,31 @@ function goAerial(){
   const pos=new THREE.Vector3(-215, 132, -92);   // desde el occidente: se ven el letrero y la plaza de toros
   const tgt=new THREE.Vector3(16,0,8); const q=quatLooking(pos,tgt);
   targetFov=50;
-  flyTo(pos,q,()=>{ controls.target.copy(tgt); controls.enabled=true; controls.autoRotate=true; controls.update(); });
+  flyTo(pos,q,()=>{ orbitar(tgt,AEREA); controls.autoRotate=true; });
 }
-function lookMode(){ return state.mode!=='aerial'; }
+/* Lugares que se ven de cerca: se tocan en la escena o se eligen en Vistas, y la cámara gira alrededor como en la aérea.
+   vista() da [ojo, centro, límites de la órbita: distancia mínima, máxima y ángulo desde arriba] */
+const LUGARES={
+  inflable:{ nombre:'Inflable de Electrolit', obj:()=>inflable?.grupo, vista:()=>{ const c=MED.inflable; return encuadre(new THREE.Vector3(c.x,c.piso+c.altura*.5,c.z), c.mira_a[0]-c.x, c.mira_a[1]-c.z, c.altura*.75, c.altura*1.5, .18, [5,80,1.52]); } },
+  // gira alrededor del centro del local, sin acercarse tanto como para meterse en él ni bajar hasta las casas vecinas.
+  // Con la pantalla vertical se mira desde más alto y sin alejarse tanto: si no, los árboles y la norte tapan la fachada
+  dollarcity:{ nombre:'Dollarcity', obj:()=>scene.getObjectByName('dollarcity'), vista:()=>{ const d=MED.dollarcity; return encuadre(new THREE.Vector3(d.x,1.5,d.z_fachada-d.fondo/2), 0, 1, 16, 13, camera.aspect<1?.55:.33, [18,160,1.25], d.fondo/2, 40); } }
+};
+// el ojo mira al centro c desde la dirección (dx,dz), elevado elev radianes, a la distancia justa (hasta tope) para que quepan ancho × alto con fov 50
+// en un plano que está "adelante" metros más cerca que el centro (la fachada, si el centro es el del edificio)
+function encuadre(c,dx,dz,ancho,alto,elev,lim,adelante=0,tope=Infinity){
+  const t=Math.tan(25*DEG), d=Math.min(Math.max(alto/2/t, ancho/2/(t*camera.aspect))*1.1+adelante, tope), h=Math.hypot(dx,dz)||1;
+  return [new THREE.Vector3(c.x+dx/h*d*Math.cos(elev), c.y+d*Math.sin(elev), c.z+dz/h*d*Math.cos(elev)), c, lim];
+}
+function orbitar(tgt,[min,max,pol]){ controls.target.copy(tgt); controls.minDistance=min; controls.maxDistance=max; controls.maxPolarAngle=pol; controls.enabled=true; controls.update(); }
+function goLugar(k){
+  const v=LUGARES[k]?.vista(); if(!v) return;
+  state.mode='lugar'; state.lugar=k; updateModeUI();
+  const [pos,tgt,lim]=v; targetFov=50;
+  flyTo(pos,quatLooking(pos,tgt),()=>orbitar(tgt,lim));
+}
+function orbita(){ return state.mode==='aerial'||state.mode==='lugar'; }   // la cámara gira alrededor de un punto
+function lookMode(){ return !orbita(); }
 
 /* ============================ selección ============================ */
 const pin=(()=>{ const c=document.createElement('canvas'); c.width=128; c.height=160; const g=c.getContext('2d');
@@ -1153,7 +1179,7 @@ function findSeat(code){
   const row=sec.rows.find(r=>r.label===rowL)||sec.rows[Math.floor(sec.rows.length/2)];
   const n=clamp(parseInt(num)||1,1,row.seats.length); return row.seats[n-1];
 }
-function writeHash(){ const s=seats[state.seat]; if(!s) return; const m=state.mode==='seat'?'':'/'+({aerial:'aerea', field:'cancha', goal:'porteria-'+PORTERIAS[state.vi%2].n, corner:'esquina-'+ESQUINAS[state.vi%4].n})[state.mode]; history.replaceState(null,'',`${location.search}#${seatCode(s)}${m}`); }
+function writeHash(){ const s=seats[state.seat]; if(!s) return; const m=state.mode==='seat'?'':'/'+({aerial:'aerea', field:'cancha', lugar:state.lugar, goal:'porteria-'+PORTERIAS[state.vi%2].n, corner:'esquina-'+ESQUINAS[state.vi%4].n})[state.mode]; history.replaceState(null,'',`${location.search}#${seatCode(s)}${m}`); }
 
 /* ============================ UI ============================ */
 const selSec=$('selSec'), selRow=$('selRow'), selSeat=$('selSeat');
@@ -1221,7 +1247,7 @@ function renderChips(){
 }
 function updateModeUI(){
   const sb=$('seatBar'), vb=$('viewBar');
-  document.querySelectorAll('#viewsMenu button').forEach(b=>b.classList.toggle('on',b.dataset.view===state.mode));
+  document.querySelectorAll('#viewsMenu button').forEach(b=>b.classList.toggle('on',b.dataset.view===(state.mode==='lugar'?state.lugar:state.mode)));
   if(state.mode==='seat'){ sb.classList.remove('hidden'); vb.classList.add('hidden'); $('chips').classList.remove('hidden'); }
   else{
     sb.classList.add('hidden'); vb.classList.remove('hidden'); $('chips').classList.add('hidden');
@@ -1237,7 +1263,7 @@ function updateModeUI(){
 $('vbBack').onclick=()=>goSeatView();
 $('viewsBtn').onclick=e=>{ e.stopPropagation(); $('viewsMenu').classList.toggle('hidden'); };
 document.addEventListener('click',()=>$('viewsMenu').classList.add('hidden'));
-document.querySelectorAll('#viewsMenu button').forEach(b=>b.onclick=()=>{ const v=b.dataset.view; if(v==='seat') goSeatView(); else if(v==='aerial') goAerial(); else goField(v); });
+document.querySelectorAll('#viewsMenu button').forEach(b=>b.onclick=()=>{ const v=b.dataset.view; if(v==='seat') goSeatView(); else if(v==='aerial') goAerial(); else if(LUGARES[v]) goLugar(v); else goField(v); });
 
 /* --- hora del día --- */
 // el cielo de cada hora también ilumina: se convierte una vez en mapa de reflejos
@@ -1277,13 +1303,14 @@ if(!pideFs || !(document.fullscreenEnabled||document.webkitFullscreenEnabled)) $
 else $('fsBtn').onclick=()=>{ if(document.fullscreenElement||document.webkitFullscreenElement) (document.exitFullscreen||document.webkitExitFullscreen).call(document); else pideFs(); };
 function zoom(dir){
   if(lookMode()){ targetFov=clamp(targetFov+dir*9,22,85); }
-  else if(state.mode==='aerial'){ const v=camera.position.clone().sub(controls.target); const L2=clamp(v.length()*(dir>0?1.25:0.8),controls.minDistance,controls.maxDistance); camera.position.copy(controls.target).add(v.setLength(L2)); controls.autoRotate=false; }
+  else if(orbita()){ const v=camera.position.clone().sub(controls.target); const L2=clamp(v.length()*(dir>0?1.25:0.8),controls.minDistance,controls.maxDistance); camera.position.copy(controls.target).add(v.setLength(L2)); controls.autoRotate=false; }
 }
 $('zinBtn').onclick=()=>zoom(-1); $('zoutBtn').onclick=()=>zoom(1);
 function lookAtSmooth(target){ const q=quatLooking(camera.position,target); const e=new THREE.Euler().setFromQuaternion(q,'YXZ');
   let dy=e.y-look.tYaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); look.tYaw+=dy; look.tPitch=e.x; }
 $('recBtn').onclick=()=>{
   if(state.mode==='seat'){ lookAtSmooth(new THREE.Vector3(0,0,0)); targetFov=62; }
+  else if(state.mode==='lugar') goLugar(state.lugar);
   else if(state.mode!=='aerial'){ const [,t,f]=vistaCampo(); lookAtSmooth(t); targetFov=f; }
   else goAerial();
 };
@@ -1320,11 +1347,12 @@ canvas.addEventListener('pointermove',e=>{
     look.tYaw+=(e.clientX-drag.x)*k; look.tPitch=clamp(look.tPitch+(e.clientY-drag.y)*k,-1.35,1.25);
     drag.x=e.clientX; drag.y=e.clientY; return;
   }
-  // desde cualquier vista: al pasar sobre un asiento se marca, y con un clic te llevas la cámara ahí
+  // desde cualquier vista: al pasar sobre un asiento se marca, y con un clic te llevas la cámara ahí; igual con los lugares
   if(!tween && !drag){
     const now=performance.now(); if(now-lastHover<90) return; lastHover=now;
-    const id=pickSeat(e), tip=$('tip');
-    if(id!=null){ const s=seats[id], sec=sections[s.sec], aqui=id===state.seat&&state.mode==='seat'; tip.innerHTML=`${sec.trib.name} · Sección ${sec.k}<small>Fila ${sec.rows[s.row].label} · Asiento ${s.num} — ${aqui?'estás aquí':'clic para ir'}</small>`; tip.style.left=e.clientX+'px'; tip.style.top=e.clientY+'px'; tip.classList.remove('hidden'); canvas.style.cursor='pointer'; }
+    const a=apuntar(e), id=a?.seat??null, tip=$('tip');
+    if(a?.lugar){ const aqui=state.mode==='lugar'&&state.lugar===a.lugar; tip.innerHTML=`${LUGARES[a.lugar].nombre}<small>${aqui?'lo estás viendo':'clic para verlo de cerca'}</small>`; tip.style.left=e.clientX+'px'; tip.style.top=e.clientY+'px'; tip.classList.remove('hidden'); canvas.style.cursor='pointer'; }
+    else if(id!=null){ const s=seats[id], sec=sections[s.sec], aqui=id===state.seat&&state.mode==='seat'; tip.innerHTML=`${sec.trib.name} · Sección ${sec.k}<small>Fila ${sec.rows[s.row].label} · Asiento ${s.num} — ${aqui?'estás aquí':'clic para ir'}</small>`; tip.style.left=e.clientX+'px'; tip.style.top=e.clientY+'px'; tip.classList.remove('hidden'); canvas.style.cursor='pointer'; }
     else { tip.classList.add('hidden'); canvas.style.cursor=''; }
     if(hoverId!==id){ if(hoverId!=null && hoverId!==state.seat) paintSeat(hoverId,seats[hoverId].color); hoverId=id; if(id!=null && id!==state.seat) paintSeat(id,HOVER); }
   }
@@ -1335,18 +1363,24 @@ function soltar(e,cancelado){
   if(!drag) return;
   if(dedos.size){ const r=[...dedos.values()][0]; drag.x=r.x; drag.y=r.y; return; }   // queda un dedo: sigue mirando sin saltar
   const moved=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy), cerro=drag.cerro, varios=drag.varios; drag=null;
-  if(!cancelado && !varios && moved<(e.pointerType==='touch'?10:6) && !tween && !cerro){ const id=pickSeat(e); if(id!=null && !(id===state.seat&&state.mode==='seat')){ $('tip').classList.add('hidden'); selectSeat(id); } }
+  if(!cancelado && !varios && moved<(e.pointerType==='touch'?10:6) && !tween && !cerro){ const a=apuntar(e), id=a?.seat??null;
+    if(a?.lugar){ if(!(state.mode==='lugar'&&state.lugar===a.lugar)){ $('tip').classList.add('hidden'); goLugar(a.lugar); } }
+    else if(id!=null && !(id===state.seat&&state.mode==='seat')){ $('tip').classList.add('hidden'); selectSeat(id); } }
 }
 addEventListener('pointerup',e=>soltar(e,false));
 addEventListener('pointercancel',e=>soltar(e,true));
 // Safari en iPhone hace zoom a toda la página con dos dedos aunque se le pida que no: se frena aquí
 for(const ev of ['gesturestart','gesturechange']) document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 canvas.addEventListener('wheel',e=>{ if(lookMode()){ e.preventDefault(); targetFov=clamp(targetFov+e.deltaY*0.03,22,85); } else if(state.mode==='aerial') controls.autoRotate=false; },{passive:false});
-function pickSeat(e){
+// lo que hay bajo el puntero: una silla {seat} o un lugar que se ve de cerca {lugar}
+function apuntar(e){
   ndc.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); ray.setFromCamera(ndc,camera);
-  const targets=[...seatLods.map(o=>o.mesh), standMesh, roof].filter(Boolean);
-  const h=ray.intersectObjects(targets,true)[0]; if(!h || h.instanceId==null) return null;
-  const o=seatLods.find(o=>o.mesh===h.object); return o ? o.ids[h.instanceId] : null;
+  const lug=Object.entries(LUGARES).map(([k,L])=>[k,L.obj()]).filter(([,o])=>o);
+  const targets=[...seatLods.map(o=>o.mesh), standMesh, roof, ...lug.map(([,o])=>o)].filter(Boolean);
+  const h=ray.intersectObjects(targets,true)[0]; if(!h) return null;
+  for(const [k,o] of lug){ let p=h.object; while(p&&p!==o) p=p.parent; if(p) return {lugar:k}; }
+  if(h.instanceId==null) return null;
+  const o=seatLods.find(o=>o.mesh===h.object); return o ? {seat:o.ids[h.instanceId]} : null;
 }
 addEventListener('keydown',e=>{
   if(e.target.tagName==='SELECT') return;
@@ -1548,11 +1582,12 @@ async function boot(){
     if(m==='aerea') goAerial(); else if(m==='cancha') goField();
     else if(m==='porteria') goField('goal',Math.max(0,PORTERIAS.findIndex(p=>p.n===n)));
     else if(m==='esquina') goField('corner',Math.max(0,ESQUINAS.findIndex(p=>p.n===n)));
+    else if(LUGARES[m]) goLugar(m);
     else goSeatView(); }, 250);
   const covered=seats.filter(s=>s.covered).length;
   console.log(`[estadio] ${seats.length} asientos en ${sections.length} secciones · ${covered} bajo techo`);
   console.log('[estadio] grada alta occidental vs techo:', JSON.stringify(fit));
-  if(DEBUG) window.__estadio={setFov:f=>{targetFov=f;},frenteOcc,THREE,camera,look,seats,sections,state,controls,pieces,roof,roofReport,seatLods,applyTod,goAerial,goField,goSeatView,selectSeat,findSeat,updateSeatLOD,scene,renderer,gtao,sun,entorno,composer};
+  if(DEBUG) window.__estadio={setFov:f=>{targetFov=f;},frenteOcc,THREE,camera,look,seats,sections,state,controls,pieces,roof,roofReport,seatLods,applyTod,goAerial,goField,goSeatView,goLugar,selectSeat,findSeat,updateSeatLOD,scene,renderer,gtao,sun,entorno,composer};
 }
 boot();
 
