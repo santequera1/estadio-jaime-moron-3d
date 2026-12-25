@@ -291,9 +291,6 @@
     <button data-view="goal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V6h18v13"/><path d="M3 10.5h18M9 6v13M15 6v13" stroke-width="1.2" opacity=".6"/></svg>Detrás de la portería<span class="ck">✓</span></button>
     <button data-view="corner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V3l9 3.5L7 10"/><path d="M3 20h18M3 14a6 6 0 0 1 6 6"/></svg>Tiro de esquina<span class="ck">✓</span></button>
     <button data-view="aerial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2l3 6 6 1-4.5 4.3L18 20l-6-3.2L6 20l1.5-6.7L3 9l6-1z"/></svg>Vista aérea<span class="ck">✓</span></button>
-    <div class="menu-title">De cerca</div>
-    <button data-view="inflable"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4v3h-4z"/><path d="M10 5C7.5 6.5 6.5 8 6.5 10.5V20a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-9.5C17.5 8 16.5 6.5 14 5"/><path d="M6.5 12h11M6.5 17h11" opacity=".6"/></svg>Inflable de Electrolit<span class="ck">✓</span></button>
-    <button data-view="dollarcity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9M3 9h18M9 20v-6h6v6"/></svg>Dollarcity<span class="ck">✓</span></button>
   </div>
   <button id="viewsBtn" class="glass pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="pc">Vistas</span><span class="cel">Ver</span><span class="car"></span></button>
 </div>
@@ -1273,6 +1270,7 @@ function cieloEnv(name){
   return envs[name];
 }
 function applyTod(name){
+  resaltar(null);   // primero se devuelve el brillo del mouse, para no pisar el encendido de noche
   const P=PRESETS[name]; state.tod=name;
   document.querySelectorAll('#todSeg button').forEach(b=>b.classList.toggle('on',b.dataset.tod===name));
   const el=P.sunEl*DEG, az=P.sunAz*DEG;
@@ -1338,7 +1336,7 @@ function entreDedos(){ const [a,b]=[...dedos.values()]; return Math.hypot(a.x-b.
 canvas.addEventListener('pointerdown',e=>{
   dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(dedos.size>1){ if(drag) drag.varios=true; if(dedos.size===2) pinza={d:entreDedos(),fov:targetFov}; return; }
-  drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,cerro:closePick()}; $('tip').classList.add('hidden'); if(lookMode()&&!tween) canvas.setPointerCapture(e.pointerId); if(state.mode==='aerial') controls.autoRotate=false; });
+  drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,cerro:closePick()}; $('tip').classList.add('hidden'); resaltar(null); if(lookMode()&&!tween) canvas.setPointerCapture(e.pointerId); if(state.mode==='aerial') controls.autoRotate=false; });
 canvas.addEventListener('pointermove',e=>{
   const d=dedos.get(e.pointerId); if(d){ d.x=e.clientX; d.y=e.clientY; }
   if(pinza){ if(lookMode() && !tween && dedos.size>1) targetFov=clamp(pinza.fov*pinza.d/entreDedos(),22,85); return; }
@@ -1351,6 +1349,7 @@ canvas.addEventListener('pointermove',e=>{
   if(!tween && !drag){
     const now=performance.now(); if(now-lastHover<90) return; lastHover=now;
     const a=apuntar(e), id=a?.seat??null, tip=$('tip');
+    resaltar(a?.lugar && !(state.mode==='lugar'&&state.lugar===a.lugar) ? a.lugar : null);
     if(a?.lugar){ const aqui=state.mode==='lugar'&&state.lugar===a.lugar; tip.innerHTML=`${LUGARES[a.lugar].nombre}<small>${aqui?'lo estás viendo':'clic para verlo de cerca'}</small>`; tip.style.left=e.clientX+'px'; tip.style.top=e.clientY+'px'; tip.classList.remove('hidden'); canvas.style.cursor='pointer'; }
     else if(id!=null){ const s=seats[id], sec=sections[s.sec], aqui=id===state.seat&&state.mode==='seat'; tip.innerHTML=`${sec.trib.name} · Sección ${sec.k}<small>Fila ${sec.rows[s.row].label} · Asiento ${s.num} — ${aqui?'estás aquí':'clic para ir'}</small>`; tip.style.left=e.clientX+'px'; tip.style.top=e.clientY+'px'; tip.classList.remove('hidden'); canvas.style.cursor='pointer'; }
     else { tip.classList.add('hidden'); canvas.style.cursor=''; }
@@ -1382,6 +1381,19 @@ function apuntar(e){
   if(h.instanceId==null) return null;
   const o=seatLods.find(o=>o.mesh===h.object); return o ? {seat:o.ids[h.instanceId]} : null;
 }
+// brillo del lugar bajo el mouse, para que se note que se puede tocar: se aclara su color (sin cambiarle el tono) con un toque de luz propia, y late suave.
+// Se guarda lo que tenía cada material y se devuelve al salir (algunos del Dollarcity se encienden de noche con esa luz propia, emissive)
+let brillo=null; const BRILLO=new THREE.Color('#fff0c8'), _brillo=new THREE.Color();
+function resaltar(k){
+  if((brillo?.k??null)===(k??null)) return;
+  if(brillo) for(const [m,e,i,c] of brillo.mats){ m.emissive.copy(e); m.emissiveIntensity=i; m.color.copy(c); }
+  brillo=null; const o=k&&LUGARES[k]?.obj(); if(!o) return;
+  const mats=new Set(); o.traverse(c=>{ if(c.isMesh) [c.material].flat().forEach(m=>m?.emissive&&mats.add(m)); });
+  brillo={k, mats:[...mats].map(m=>[m,m.emissive.clone(),m.emissiveIntensity,m.color.clone()])};
+}
+function latir(t){ if(!brillo) return; const s=Math.sin(t*5), f=1.35+.2*s; _brillo.copy(BRILLO).multiplyScalar(.03+.02*s);
+  for(const [m,e,i,c] of brillo.mats){ m.color.copy(c).multiplyScalar(f); m.emissive.copy(e).multiplyScalar(i).add(_brillo); m.emissiveIntensity=1; } }
+canvas.addEventListener('pointerleave',()=>{ resaltar(null); if(!drag) $('tip').classList.add('hidden'); });
 addEventListener('keydown',e=>{
   if(e.target.tagName==='SELECT') return;
   if(e.key==='Escape'){ if(!closePick(true) && !cerrarInfo()) closeMap(); return; }
@@ -1505,7 +1517,7 @@ else $('hdBtn').onclick=()=>{ cal.hd=!cal.hd; $('hdBtn').setAttribute('aria-pres
   Object.assign(cal,{t0:0,n:0,nivel:0,prev:0,fin:false}); toast(cal.hd?'HD: más nítido, puede ir más lento':'Calidad automática'); };
 function frameLoop(){
   const dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
-  detalles?.anima(t); inflable?.anima(t);
+  detalles?.anima(t); inflable?.anima(t); latir(t);
   if(tween){
     tween.t+=dt/tween.dur; const k=ease(Math.min(tween.t,1));
     tweenPos(tween,k,camera.position);
