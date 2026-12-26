@@ -1338,6 +1338,7 @@ const dedos=new Map(); let pinza=null;
 function entreDedos(){ const [a,b]=[...dedos.values()]; return Math.hypot(a.x-b.x,a.y-b.y)||1; }
 canvas.addEventListener('pointerdown',e=>{
   dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  controls.rotateSpeed=e.pointerType==='touch'?.45:1;   // con el dedo la vista aérea giraba demasiado rápido
   if(dedos.size>1){ if(drag) drag.varios=true; if(dedos.size===2) pinza={d:entreDedos(),fov:targetFov}; return; }
   drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,cerro:closePick()}; $('tip').classList.add('hidden'); resaltar(null); if(lookMode()&&!tween) canvas.setPointerCapture(e.pointerId); if(state.mode==='aerial') controls.autoRotate=false; });
 canvas.addEventListener('pointermove',e=>{
@@ -1514,9 +1515,10 @@ function calidad(){
   cal.nivel++; if(gtao.enabled){ gtao.enabled=false; return; }
   cal.antes=fps; cal.prev=p; px(p>1?1:0.75);
 }
-// HD (modos liviano y básico): los píxeles de la pantalla, hasta ×2, y la calidad automática deja de bajarlos; quien lo prende asume que puede ir más lento
-if(!LIVIANO) $('hdBtn').remove();
-else $('hdBtn').onclick=()=>{ cal.hd=!cal.hd; $('hdBtn').setAttribute('aria-pressed',cal.hd); px(cal.hd?Math.min(devicePixelRatio||1,2):DPR);
+// HD: los píxeles de la pantalla, hasta ×2, y la calidad automática deja de bajarlos; quien lo prende asume que puede ir más lento.
+// Está en los modos liviano y básico y en toda pantalla de alta densidad (iPhone, Mac): en el completo la calidad automática también baja los píxeles
+if(!LIVIANO && (devicePixelRatio||1)<=1) $('hdBtn').remove();
+else $('hdBtn').onclick=()=>{ cal.hd=!cal.hd; $('hdBtn').setAttribute('aria-pressed',cal.hd); px(cal.hd?Math.min(devicePixelRatio||1,2):DPR); if(cal.hd&&!LIVIANO) gtao.enabled=true;
   Object.assign(cal,{t0:0,n:0,nivel:0,prev:0,fin:false}); toast(cal.hd?'HD: más nítido, puede ir más lento':'Calidad automática'); };
 function frameLoop(){
   const dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
