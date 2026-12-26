@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crearDollarcity } from './dollarcity.js';
 import { crearRejas } from './rejas.js';
+import { crearPlazaToros } from './plaza-toros.js';
 import { crearAccesoNorte } from './acceso-norte.js';
 import { crearCostillas } from './costillas.js';
 import { crearFachadaSur } from './fachada-sur.js';
@@ -145,7 +146,7 @@ export function crearEntorno(ctx){
     poli([[-5,150],[-1,158],[7,148],[13,138],[6,132],[0,140],[-6,142]],'#3f86bd');
     poli([[-117,114],[-117,126],[-103,126],[-103,114]],'#cf8f35'); disco(-110,120,4,'#a93a3a'); poli([[-117,106],[-117,113],[-90,121],[-88,108]],'#356b43');
     // plaza de toros: anillo interior de circulación
-    disco(TOROS.z,TOROS.x,76,'#8f8577'); disco(TOROS.z,TOROS.x,71,'#4f6430');
+    disco(TOROS.z,TOROS.x,76,'#8f8577'); disco(TOROS.z,TOROS.x,69.5,'#a8a092');
     trazo([[156,92],[176,150],[192,205],[196,240]],13,'#94604f');
     // pista de atletismo (eje a 45°)
     const cap=(R,f)=>trazo([[ATL.z-34*cosA*1.41,ATL.x-34*cosA*1.41],[ATL.z+34*cosA*1.41,ATL.x+34*cosA*1.41]],R*2,f); g.lineCap='round';
@@ -269,32 +270,7 @@ export function crearEntorno(ctx){
   })();
 
   /* ============================ plaza de toros ============================ */
-  (function toros(){
-    const {x,z,R}=TOROS, N=60, w=TAU*R/N, y0=6.2;
-    const torno=(p,m,seg=120,esc=6)=>{ const g=new THREE.LatheGeometry(p.map(([r,y])=>new THREE.Vector2(r,y)),seg); g.translate(x,0,z); pon(m,g,esc); };
-    torno([[72,.2],[68,1.2],[60,4.6],[R+1.5,5.6]],MT.pasto,120,34);                          // talud de pasto
-    torno([[72.6,0],[72.6,2.2],[72,2.2],[72,0]],MT.rojo);                             // muro bajo rojo
-    torno([[R+1.6,5.2],[R+1.1,y0+.6],[R+.25,y0+.6]],MT.blancoToros); torno([[R+.25,y0+.6],[R+.25,y0+1.7],[R-.6,y0+1.7]],MT.rojo);
-    // un vano de la arquería con su cresta
-    const vano=(ancho,cresta,fondo)=>{ const s=new THREE.Shape(), a=ancho/2+.03, b=y0+1.6;
-      s.moveTo(-a,b); s.lineTo(a,b); s.lineTo(a,cresta?15.6:12.9);
-      if(cresta){ s.lineTo(a-.12,15.6); s.quadraticCurveTo(a-.35,13.9,0,13.55); s.quadraticCurveTo(-a+.35,13.9,-a+.12,15.6); s.lineTo(-a,15.6); } else s.lineTo(-a,12.9);
-      s.closePath(); const h=new THREE.Path(), r=a*.72; h.moveTo(-r,b+.75); h.lineTo(-r,10.2); h.absarc(0,10.2,r,Math.PI,0,true); h.lineTo(r,b+.75); h.closePath(); s.holes.push(h);
-      const g=new THREE.ExtrudeGeometry(s,{depth:fondo,bevelEnabled:false,curveSegments:9}); return g; };
-    const mR=MT.rojo;
-    for(const [rad,cresta] of [[R,true],[R-5,false]]){ const base=uvMundo(vano(TAU*rad/N,cresta,.55),7);
-      const im=new THREE.InstancedMesh(base,mR,N); for(let i=0;i<N;i++){ const a=i/N*TAU; im.setMatrixAt(i,matriz.compose(V(x+Math.cos(a)*(rad-.27),0,z+Math.sin(a)*(rad-.27)),cuat.setFromAxisAngle(V(0,1,0),Math.PI/2-a),V(1,1,1))); } im.castShadow=im.receiveShadow=true; world.add(im); }
-    const cono=new THREE.ConeGeometry(.34,1.3,5); const pic=new THREE.InstancedMesh(cono,mR,N); for(let i=0;i<N;i++){ const a=(i+.5)/N*TAU; pic.setMatrixAt(i,matriz.makeTranslation(x+Math.cos(a)*R,16,z+Math.sin(a)*R)); } world.add(pic);
-    torno([[R-.3,13.1],[R-5.5,12.9]],std({map:tConc,color:'#b08a7c',side:THREE.DoubleSide})); torno([[R-5.5,12.6],[R-.3,12.7]],MT.rojoOsc);   // cubierta de la galería
-    torno([[R-.4,y0+1.7],[R-5.6,y0+1.7]],MT.grada);
-    const g=[]; const filas=24, r0=R-5.6, r1=25; for(let i=0;i<filas;i++){ const a=lerp(r0,r1,i/filas), b=lerp(r0,r1,(i+1)/filas), h=lerp(y0+1.3,1.7,i/(filas-1)); g.push([a,h],[b,h]); } g.push([r1,0]); torno(g,MT.grada,96);
-    for(let i=0;i<12;i++){ const a=(i+.5)/12*TAU; const gg=[]; for(let k=0;k<2;k++){} const l=r0-r1; const e=new THREE.BoxGeometry(l+.6,.14,1.1); e.rotateZ(Math.atan2(y0-.4,l)); e.translate((r0+r1)/2,(y0+3)/2+.2,0); e.rotateY(-a); e.translate(x,0,z); pon(MT.rojoOsc,e); }
-    torno([[23.4,0],[23.4,1.6],[23.1,1.6],[23.1,0]],MT.blancoToros,72); torno([[23.45,1.1],[23.45,1.62]],MT.rojo,72);
-    const ar=new THREE.CircleGeometry(24.9,64); ar.rotateX(-Math.PI/2); ar.translate(x,.06,z); pon(MT.arena,ar);
-    // abanicos de acceso, rojos y blancos
-    for(const a of [218,117]){ const n=9, ab=17; for(let i=0;i<n;i++){ const p=(a-ab/2+ab*i/n)*DEG, q=(a-ab/2+ab*(i+1)/n)*DEG, abre=1.18, P=(r,t,y)=>[x+Math.cos(t)*r,y,z+Math.sin(t)*r], am=a*DEG;
-        const p2=am+(p-am)*abre, q2=am+(q-am)*abre; const up=i%2?.55:0; pon(i%2?MT.rojo:MT.blancoToros,deTriangulos([...quad(P(R+.4,p,8+up),P(R+.4,q,8+up),P(72,q2,.5+up),P(72,p2,.5+up)),...quad(P(R+.4,p,8+up),P(72,p2,.5+up),P(72,p2,0),P(R+.4,p,5)),...quad(P(72,q2,.5+up),P(R+.4,q,8+up),P(R+.4,q,5),P(72,q2,0))])); } }
-  })();
+  const plaza=crearPlazaToros({world,MED,MT,std,noche,quad,deTriangulos,uvMundo,caja,basico,liviano});
 
   /* tribuna y cubierta del béisbol y del atletismo, muy sencillas */
   (function vecinos(){
@@ -447,6 +423,6 @@ export function crearEntorno(ctx){
   const charco=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:tG2(),color:'#e8a55c',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),luces.length/3);
   for(let i=0;i<luces.length/3;i++) charco.setMatrixAt(i,matriz.compose(V(luces[i*3],.06,luces[i*3+2]),cuat.identity(),V(40,1,40))); charco.frustumCulled=false; world.add(charco);
   function tG2(){ const [c,g]=lienzo(128), q=g.createRadialGradient(64,64,0,64,64,64); q.addColorStop(0,'rgba(255,255,255,.5)'); q.addColorStop(.25,'rgba(255,255,255,.26)'); q.addColorStop(.55,'rgba(255,255,255,.07)'); q.addColorStop(.8,'rgba(255,255,255,.012)'); q.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=q; g.fillRect(0,0,128,128); return tex(c,false); }
-  const halos=[brillo(luces,'#ffd9a0',7),brillo(ptsCasa,'#ffbf73',2.6)];
-  return { hora(P){ halos.forEach(o=>{ o.material.opacity=P.city; o.visible=P.city>0; }); charco.material.opacity=P.city>.9?.6:P.city*.25; charco.visible=P.city>0; }, telas:rejas?rejas.telas:[], arboles:cerca.length+barrio.length, casas:casas.length };
+  const halos=[brillo(luces,'#ffd9a0',7),brillo(ptsCasa,'#ffbf73',2.6),brillo(plaza.blancas,'#f4f6ff',6),brillo(plaza.calidas,'#ffa040',4.5)];
+  return { hora(P){ halos.forEach(o=>{ o.material.opacity=P.city; o.visible=P.city>0; }); charco.material.opacity=P.city>.9?.6:P.city*.25; charco.visible=P.city>0; }, telas:rejas?rejas.telas:[], eventos:plaza.eventos, arboles:cerca.length+barrio.length, casas:casas.length };
 }

@@ -238,13 +238,33 @@
   { "nombre": "sur", "x": -27, "y": 7.6, "z": 109, "nota": "y = borde inferior; detrás del anillo bajo el muro del cerramiento llega a 7.2 m" }
  ],
  "plaza_de_toros": {
-  "centro": [
-   176,
-   90
-  ],
+  "nota": "radios y ángulos medidos en imagenes/Plaza-de-Toros/images.jpg (cenital), +-1 m y +-2 grados; alturas interiores estimadas. Ángulos: 180 mira al estadio, 90 a la avenida, 0 al béisbol. Puntos de servicio: [x,z] desde el centro de la plaza",
+  "centro": [176, 90],
   "radio": 53,
   "altura": 15.6,
-  "precision": "media: arena, borde y muro exterior coinciden en la foto enderezada"
+  "arcos": 80,
+  "radio_galeria": 47.2,
+  "piso_galeria": 8.4,
+  "banda_desde": 4.9,
+  "ruedo": 20.4,
+  "graderia": [
+   { "de": 24.3, "a": 34.4, "desde": 1.4, "hasta": 4.1, "filas": 11 },
+   { "de": 36, "a": 46.6, "desde": 4.9, "hasta": 7.7, "filas": 12 }
+  ],
+  "escaleras_bajas": [358, 41, 89, 130, 178, 217, 268, 307],
+  "escaleras_altas": [17, 62, 107, 150, 195, 239, 283, 324],
+  "toriles": 0,
+  "accesos": { "angulos": [15.75, 105.75, 195.75, 285.75], "vanos": 5, "largo": 8.5 },
+  "talud": 7.4,
+  "muro_exterior": 69.5,
+  "servicio": {
+   "sector": [-54, -4.5], "arcos": 5,
+   "muros": [[[54.5, -5.1], [72.7, -5.1]], [[72.7, -5.1], [76.7, -11.3]], [[76.7, -11.3], [68.2, -35]], [[68.2, -35], [55, -28.6]], [[65.4, -5.1], [61.4, -31.6]]],
+   "tejas": [[[55, -6.6], [72, -6.6]], [[75, -12.5], [67, -33.8]]],
+   "pasarela": [[54, -15.2], [72.5, -21]],
+   "casita": [47, -48, 45]
+  },
+  "eventos": { "nota": "ruedo libre de 20 m de radio. En la foto cenital la tarima está del lado del estadio (ángulo 180), mide unos 16 x 12 m y su centro queda a 14 m del centro", "tarima_angulo": 180, "tarima_fondo": 14, "tarima": [16, 12], "radio_libre": 20 }
  },
  "acceso_norte": {
   "nota": "alturas y vanos estimados con una captura de Street View; faltan fotos de frente. niveles = piso de la rejilla, techo de la rejilla, piso de la persiana, techo de la persiana",

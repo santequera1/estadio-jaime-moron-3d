@@ -1139,7 +1139,8 @@ const LUGARES={
   inflable:{ nombre:'Inflable de Electrolit', obj:()=>inflable?.grupo, vista:()=>{ const c=MED.inflable; return encuadre(new THREE.Vector3(c.x,c.piso+c.altura*.5,c.z), c.mira_a[0]-c.x, c.mira_a[1]-c.z, c.altura*.75, c.altura*1.5, .18, [5,80,1.52]); } },
   // gira alrededor del centro del local, sin acercarse tanto como para meterse en él ni bajar hasta las casas vecinas.
   // Con la pantalla vertical se mira desde más alto y sin alejarse tanto: si no, los árboles y la norte tapan la fachada
-  dollarcity:{ nombre:'Dollarcity', obj:()=>scene.getObjectByName('dollarcity'), vista:()=>{ const d=MED.dollarcity; return encuadre(new THREE.Vector3(d.x,1.5,d.z_fachada-d.fondo/2), 0, 1, 16, 13, camera.aspect<1?.55:.33, [18,160,1.25], d.fondo/2, 40); } }
+  dollarcity:{ nombre:'Dollarcity', obj:()=>scene.getObjectByName('dollarcity'), vista:()=>{ const d=MED.dollarcity; return encuadre(new THREE.Vector3(d.x,1.5,d.z_fachada-d.fondo/2), 0, 1, 16, 13, camera.aspect<1?.55:.33, [18,160,1.25], d.fondo/2, 40); } },
+  plaza:{ nombre:'Plaza de toros', obj:()=>scene.getObjectByName('plaza-toros'), vista:()=>{ const p=MED.plaza_de_toros; return encuadre(new THREE.Vector3(p.centro[0],5,p.centro[1]), .8, .6, p.radio*2.9, p.radio*1.5, .5, [26,230,1.42]); } }
 };
 // el ojo mira al centro c desde la dirección (dx,dz), elevado elev radianes, a la distancia justa (hasta tope) para que quepan ancho × alto con fov 50
 // en un plano que está "adelante" metros más cerca que el centro (la fachada, si el centro es el del edificio)
