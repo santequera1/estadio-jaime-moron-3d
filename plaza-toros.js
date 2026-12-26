@@ -3,6 +3,7 @@
 // El ruedo queda libre para eventos: lo que se monte (tarima, pantallas, sillas) va dentro de "eventos", ver al final.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { crearTarima } from './tarima.js';
 
 export function crearPlazaToros({world, MED, MT, std, noche, quad, deTriangulos, uvMundo, caja, basico=false, liviano=false}){
   const D=MED.plaza_de_toros, [cx,cz]=D.centro, R=D.radio, N=D.arcos, G=Math.PI/180, paso=360/N, yG=D.piso_galeria, Ri=D.radio_galeria, yB=D.banda_desde;
@@ -11,15 +12,22 @@ export function crearPlazaToros({world, MED, MT, std, noche, quad, deTriangulos,
 
   /* ---- colores ---- */
   const DS=THREE.DoubleSide, mapa=MT.rojo.map, muroClaro=MT.blancoToros.map;
-  const rojo=std({map:mapa,color:'#e27a56',emissive:'#c9552a',emissiveIntensity:0}), banda=std({map:mapa,color:'#e27a56',emissive:'#f0702a',emissiveIntensity:0}), rojoOsc=std({color:'#8f3423'}), blanco=std({map:muroClaro,color:'#f4efe6',emissive:'#ffd9a8',emissiveIntensity:0}), tela=std({color:'#f3eee6',side:DS,emissive:'#ffb060',emissiveIntensity:0});
-  const huella=std({color:'#c6c0b6',emissive:'#d8d3c8',emissiveIntensity:0}), contra=std({color:'#7d766d',emissive:'#8f8a82',emissiveIntensity:0}), escal=std({color:'#c04a33'}), verde=std({color:'#2f8a55'}), arena=std({map:muroClaro,color:'#b89a6c',emissive:'#d8bd8a',emissiveIntensity:0}), ladrillo=std({color:'#a8513c'}), oscuro=std({color:'#2b2320'}), pasto=MT.pasto.clone(),  negro=std({color:'#1b1d1e'}), piso=std({map:muroClaro,color:'#b7afa1'}), techo=std({color:'#ebe6dd',side:DS});
+  const lad=texLadrillo(); const rojo=std({map:lad,color:'#ffffff',emissive:'#c9552a',emissiveIntensity:0}), banda=std({map:lad,color:'#ffffff',emissive:'#f0702a',emissiveIntensity:0}), rojoOsc=std({color:'#8f3423'}), blanco=std({map:muroClaro,color:'#f4efe6',emissive:'#ffd9a8',emissiveIntensity:0}), tela=std({color:'#f3eee6',side:DS,emissive:'#ffb060',emissiveIntensity:0});
+  const tGrada=texGrada(), grada=std({map:tGrada,emissive:'#ffffff',emissiveMap:tGrada,emissiveIntensity:0}), madera=std({color:'#8c2a28',roughness:.75}), escal=std({color:'#c04a33'}), verde=std({color:'#2f8a55'}), arena=std({map:texArena(),color:'#ffffff',emissive:'#d8bd8a',emissiveIntensity:0}), ladrillo=std({color:'#a8513c'}), oscuro=std({color:'#2b2320'}), pasto=MT.pasto.clone(),  negro=std({color:'#1b1d1e'}), piso=std({map:muroClaro,color:'#b7afa1'}), techo=std({color:'#ebe6dd',side:DS});
   pasto.color.set('#8a9d58');
-  noche.push([rojo,.13],[banda,.42],[blanco,.12],[tela,.75],[huella,.17],[contra,.09],[arena,.13]);
+  // barandas y letreros: láminas con transparencia, mucho más livianas que hacer cada barrote
+  const telas=[], lamina=(t)=>{ const m=std({map:t,transparent:true,depthWrite:false,side:DS,roughness:.7}); telas.push(m); return m; }, mAros=lamina(texBaranda('aros')), mBarras=lamina(texBaranda('barras')), mLetras=lamina(texLetras());
+  noche.push([rojo,.13],[banda,.42],[blanco,.12],[tela,.75],[grada,.17],[arena,.13]);
 
   /* ---- ayudas ---- */
   const P=(a,r,y)=>[Math.cos(a*G)*r,y,Math.sin(a*G)*r];
   // gira un perfil [r,y] entre dos ángulos. Orden: de afuera-abajo, hacia arriba y hacia adentro
-  const giro=(m,p,a=0,b=360,esc=6)=>{ const n=Math.max(1,Math.round(Math.abs(b-a)/paso)), t=[]; for(let i=0;i<n;i++){ const u=a+(b-a)*i/n, v=a+(b-a)*(i+1)/n; for(let k=0;k<p.length-1;k++) t.push(...quad(P(v,...p[k]),P(u,...p[k]),P(u,...p[k+1]),P(v,...p[k+1]))); } pon(m,deTriangulos(t),esc); };
+  // igual que giro, pero la textura sigue la curva: p=[r,y,v] y cada tramo de arco repite la textura rep veces
+  const cinta=(m,p,rep,a=0,b=360)=>{ const n=Math.max(1,Math.round(Math.abs(b-a)/paso)), t=[], uv=[]; for(let i=0;i<n;i++){ const u=a+(b-a)*i/n, v=a+(b-a)*(i+1)/n, s=i*rep, e=(i+1)*rep;
+    for(let k=0;k<p.length-1;k++){ const [r0,y0,v0]=p[k], [r1,y1,v1]=p[k+1], A=P(v,r0,y0), B=P(u,r0,y0), C=P(u,r1,y1), F=P(v,r1,y1); t.push(...A,...B,...C,...A,...C,...F); uv.push(e,v0,s,v0,s,v1,e,v0,s,v1,e,v1); } }
+    const g=deTriangulos(t); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); if(!lote.has(m)) lote.set(m,[]); lote.get(m).push(g); };
+  const giro=(m,p,a=0,b=360,esc=6)=>{ if(m===rojo||m===banda){ let l=0; const q=p.map(([r,y],k)=>{ if(k) l+=Math.hypot(r-p[k-1][0],y-p[k-1][1]); return [r,y,l/6]; }); return cinta(m,q,p[0][0]*paso*G/6,a,b); }   // ladrillo: hiladas a nivel
+    const n=Math.max(1,Math.round(Math.abs(b-a)/paso)), t=[]; for(let i=0;i<n;i++){ const u=a+(b-a)*i/n, v=a+(b-a)*(i+1)/n; for(let k=0;k<p.length-1;k++) t.push(...quad(P(v,...p[k]),P(u,...p[k]),P(u,...p[k+1]),P(v,...p[k+1]))); } pon(m,deTriangulos(t),esc); };
   // triángulos orientados hacia dir: si quedan al revés no se ven o la sombra sale rayada
   const hacia=(t,d)=>{ for(let i=0;i<t.length;i+=9){ const ux=t[i+3]-t[i],uy=t[i+4]-t[i+1],uz=t[i+5]-t[i+2],vx=t[i+6]-t[i],vy=t[i+7]-t[i+1],vz=t[i+8]-t[i+2];
     if((uy*vz-uz*vy)*d[0]+(uz*vx-ux*vz)*d[1]+(ux*vy-uy*vx)*d[2]<0) for(let k=0;k<3;k++){ const q=t[i+3+k]; t[i+3+k]=t[i+6+k]; t[i+6+k]=q; } } return t; };
@@ -33,13 +41,15 @@ export function crearPlazaToros({world, MED, MT, std, noche, quad, deTriangulos,
   const repite=(geo,m,n,f,sombra=true)=>{ const im=new THREE.InstancedMesh(geo,m,n); for(let i=0;i<n;i++){ const [a,r,y]=f(i); im.setMatrixAt(i,M.compose(new THREE.Vector3(...P(a,r,y)),Qt.setFromAxisAngle(uy,Math.PI/2-a*G),uno)); } im.castShadow=im.receiveShadow=sombra; grupo.add(im); };
 
   /* ---- arquería doble con crestas ---- */
-  const y1=yG+2.05, trozo=(rad,trough,punta,fondo)=>{ const w=2*Math.PI*rad/N, a=w/2+.03, r=w*.405, s=new THREE.Shape(), h=new THREE.Path();
+  const y1=yG+D.arranque_arco, trozo=(rad,trough,punta,fondo)=>{ const w=2*Math.PI*rad/N, a=w/2+.03, r=w*.405, s=new THREE.Shape(), h=new THREE.Path();
     s.moveTo(-a,yG-.1); s.lineTo(a,yG-.1); s.lineTo(a,punta); s.lineTo(a-.07,punta); s.quadraticCurveTo(a-.5,trough+.1,0,trough); s.quadraticCurveTo(-a+.5,trough+.1,-a+.07,punta); s.lineTo(-a,punta); s.closePath();
     h.moveTo(-r,yG+.12); h.lineTo(-r,y1); h.absarc(0,y1,r,Math.PI,0,true); h.lineTo(r,yG+.12); h.closePath(); s.holes.push(h);
     return uvMundo(new THREE.ExtrudeGeometry(s,{depth:fondo,bevelEnabled:false,curveSegments:basico?3:liviano?4:7}),7); };
   const H=D.altura, medio=i=>(i+.5)*paso;
   repite(trozo(R,H-2.9,H-1.1,.5),rojo,N,i=>[medio(i),R-.25,0]); repite(trozo(Ri,H-3,H-1.5,.4),rojo,N,i=>[medio(i),Ri-.2,0]);
-  repite(new THREE.ConeGeometry(.2,1.2,basico?4:6),rojoOsc,N,i=>[i*paso,R,H-.6]); if(!basico) repite(new THREE.ConeGeometry(.16,.9,5),rojoOsc,N,i=>[i*paso,Ri,H-1.1]);
+  // remates torneados sobre cada punta
+  { const f=basico?4:liviano?5:7, perfil=(basico?[[.2,0],[0,1.2]]:[[.2,0],[.2,.12],[.1,.2],[.17,.36],[.17,.46],[.08,.56],[.13,.7],[.05,.84],[0,1.2]]).map(q=>new THREE.Vector2(...q)), g=new THREE.LatheGeometry(perfil,f), m=std({color:'#b05a48'});
+    repite(g,m,N,i=>[i*paso,R,H-1.2]); if(!basico) repite(g,m,N,i=>[i*paso,Ri,H-1.6]); }
   // baranda negra de cada arco
   { const w=2*Math.PI*R/N*.8, g=[caja(w,.06,.06,0,yG+1.05,0),caja(w,.05,.05,0,yG+.25,0)], n=basico?0:liviano?5:11; for(let k=0;k<n;k++) g.push(caja(.035,.85,.035,-w/2+w*(k+.5)/n,yG+.65,0)); repite(mergeGeometries(g),negro,N,i=>[medio(i),R,0],false); }
   // techo de la galería: paneles claros con nervios
@@ -48,28 +58,38 @@ export function crearPlazaToros({world, MED, MT, std, noche, quad, deTriangulos,
   // banda roja y zócalo blanco por fuera
   giro(banda,[[R+.12,yB],[R+.12,yG+.02],[R+.3,yG+.02],[R+.3,yG+.16],[R-.3,yG+.16]]);
   // palcos: balcones pequeños que asoman a la gradería
-  { const w=1.9; repite(mergeGeometries([caja(w,.55,.1,0,yG+.35,-.75),caja(.1,.55,.75,-w/2,yG+.35,-.4),caja(.1,.55,.75,w/2,yG+.35,-.4),caja(w,.1,.8,0,yG+.03,-.4)]),verde,N/2,i=>[(2*i+.5)*paso,Ri,0]); }
+  { const w=2.9, pl=(l,x,z,ry)=>{ const g=new THREE.PlaneGeometry(l,1.05); const uv=g.attributes.uv; for(let i=0;i<uv.count;i++) uv.setX(i,uv.getX(i)*l/2); g.rotateY(ry); g.translate(x,yG+.6,z); return g; };
+    repite(caja(w,.14,.95,0,yG,-.45),oscuro,N/2,i=>[(2*i+.5)*paso,Ri,0]); repite(mergeGeometries([pl(w,0,-.9,0),pl(.9,-w/2,-.45,Math.PI/2),pl(.9,w/2,-.45,Math.PI/2)]),mBarras,N/2,i=>[(2*i+.5)*paso,Ri,0],false); }
+  cinta(mBarras,[[Ri,yG+.1,0],[Ri,yG+1.15,1]],2);   // baranda verde en los arcos de adentro
 
   /* ---- gradería: dos niveles con pasillo en el medio ---- */
-  const nivel=({de,a,desde,hasta,filas})=>{ const n=basico?Math.round(filas/2):filas, dr=(a-de)/n, dy=(hasta-desde)/n, h=[], c=[]; for(let k=0;k<n;k++){ h.push([de+dr*k,de+dr*(k+1),desde+dy*(k+1)]); c.push([de+dr*k,desde+dy*k,desde+dy*(k+1)]); }
-    // banca clara y pasillo oscuro en cada fila
-    for(const [r0,r1,y] of h){ if(basico){ giro(huella,[[r1,y],[r0,y]]); continue; } const m=r0+(r1-r0)*.5; giro(huella,[[m,y],[r0,y]]); giro(contra,[[r1,y],[m,y]]); } for(const [r,ya,yb] of c) giro(contra,[[r,yb],[r,ya]]); };
+  const nivel=({de,a,desde,hasta,filas})=>{ const n=basico?Math.round(filas/2):filas, dr=(a-de)/n, dy=(hasta-desde)/n, bz=D.banca;
+    // cada fila: pasillo, banca y frente de ladrillo con un cuadro blanco por asiento (franjas de la misma textura, 4 asientos por repetición)
+    for(let k=0;k<n;k++){ const r0=de+dr*k, r1=r0+dr, y=desde+dy*(k+1), ya=y-dy, m=r0+dr*.48, rep=Math.round(r0*paso*G/.5)/4;
+      cinta(grada,basico?[[r1,y,.98],[r0,y,.45],[r0,ya,.02]]:[[r1,y,.98],[m,y,.68],[m,y+bz,.62],[r0,y+bz,.42],[r0,ya,.02]],rep); } };
   const [bajo,alto]=D.graderia; nivel(bajo); nivel(alto);
   const yP=bajo.hasta; giro(piso,[[alto.de+.05,yP],[bajo.a,yP]]);
   giro(rojo,[[bajo.a+.25,yP],[bajo.a+.25,yP+.7]]); giro(verde,[[bajo.a+.25,yP+.7],[bajo.a,yP+.7]]); giro(rojo,[[bajo.a,yP+.7],[bajo.a,yP-.1]]);
   giro(rojo,[[alto.de+.3,alto.desde],[alto.de+.3,alto.desde+.85]]); giro(verde,[[alto.de+.3,alto.desde+.86],[alto.de,alto.desde+.86]]); giro(rojo,[[alto.de,alto.desde+.86],[alto.de,yP]]);
   giro(rojo,[[Ri+.1,yG+.12],[Ri-.35,yG+.12],[Ri-.35,alto.hasta-.05]]);
+  // letrero mirando al ruedo; u0,v0,u1,v1 = su recorte en la textura de letras
+  const letrero=(a,r,y,w,h,u0,v0,u1,v1)=>{ const d=w/2/r/G, A=P(a-d,r,y-h/2), B=P(a+d,r,y-h/2), C=P(a+d,r,y+h/2), F=P(a-d,r,y+h/2), g=deTriangulos([...A,...B,...C,...A,...C,...F]); g.setAttribute('uv',new THREE.Float32BufferAttribute([u0,v0,u1,v0,u1,v1,u0,v0,u1,v1,u0,v1],2)); if(!lote.has(mLetras)) lote.set(mLetras,[]); lote.get(mLetras).push(g); };
   // escaleras rojas y bocas de acceso
-  const escalera=(n,a)=>{ const F=basico?Math.round(n.filas/2):n.filas, dr=(n.a-n.de)/F, dy=(n.hasta-n.desde)/F; for(let k=0;k<F;k++) pieza(escal,a,n.de+dr*(k+.5),n.desde+dy*(k+1)-.02,1.1,.16,dr*.98); };
+  const escalera=(n,a)=>{ const F=basico?Math.round(n.filas/2):n.filas, dr=(n.a-n.de)/F, dy=(n.hasta-n.desde)/F; for(let k=0;k<F;k++) { const b=basico?.03:D.banca+.03; pieza(escal,a,n.de+dr*(k+.5)-.03,n.desde+dy*(k+.5)+b/2,1.1,dy+b,dr); } };   // tapa la fila entera
   D.escaleras_bajas.forEach(a=>escalera(bajo,a)); D.escaleras_altas.forEach(a=>escalera(alto,a));
-  for(const a of D.escaleras_bajas){ const l=3.4, r=alto.de+l/2-.15; for(const s of [-1,1]) pieza(rojo,a+s*1.35/r/G,r,yP+1.25,.3,2.5,l); pieza(rojo,a,r,yP+2.4,3,.2,l); for(const s of [-1,1]) pieza(verde,a+s*1.35/r/G,r,yP+2.54,.34,.1,l); pieza(verde,a,alto.de+.02,yP+2.54,3,.1,.3); pieza(oscuro,a,r,yP+2.51,2.4,.04,l-.3); pieza(oscuro,a,alto.de-.02,yP+1.2,2.4,2.35,.1); }
+  for(const a of D.escaleras_bajas){ const l=3.4, r=alto.de+l/2-.15; for(const s of [-1,1]) pieza(rojo,a+s*1.35/r/G,r,yP+1.25,.3,2.5,l); pieza(rojo,a,r,yP+2.4,3,.2,l); for(const s of [-1,1]) pieza(verde,a+s*1.35/r/G,r,yP+2.54,.34,.1,l); pieza(verde,a,alto.de+.02,yP+2.54,3,.1,.3); pieza(oscuro,a,r,yP+2.51,2.4,.04,l-.3); pieza(oscuro,a,alto.de-.02,yP+1.2,2.4,2.35,.1);
+    pieza(rojo,a,alto.de+.1,yP+2.78,3.1,.55,.3); letrero(a,alto.de-.14,yP+2.79,2.9,.42,0,.5,1,1);   // SALIDA DE EMERGENCIA
+    for(const s of [-1,1]){ pieza(rojo,a+s*3/r/G,alto.de+.35,yP+.85,3,1.7,.7); pieza(rojo,a+s*5.6/r/G,alto.de+.35,yP+.65,2.4,1.3,.7); } }   // muros bajos escalonados a los lados
+  cinta(mAros,[[bajo.a+.12,yP+.66,0],[bajo.a+.12,yP+1.55,1]],Math.round(bajo.a*paso*G/2*2)/2); if(!basico) cinta(mBarras,[[bajo.de-.15,bajo.desde+.55,0],[bajo.de-.15,bajo.desde+1.15,1]],1);
+  D.escaleras_bajas.forEach((a,i)=>letrero(a+4,bajo.de-.37,bajo.desde+.08,.85,.85,D.numeros[i]/8-.125,0,D.numeros[i]/8,.5));
 
   /* ---- ruedo, barrera, callejón y puertas ---- */
   { const r=D.ruedo; const c=new THREE.CircleGeometry(r+.1,N).rotateX(-Math.PI/2).translate(0,.06,0); pon(arena,c,9);
-    giro(rojo,[[r+.25,.05],[r+.25,1.35],[r+.02,1.35],[r+.02,.05]]); giro(blanco,[[r+.3,1.36],[r-.02,1.36]]);
+    giro(madera,[[r+.25,.05],[r+.25,1.35],[r+.02,1.35],[r+.02,.05]]); giro(blanco,[[r+.3,1.36],[r-.02,1.36]]); giro(blanco,[[r-.02,.42],[r-.12,.42],[r-.12,.3]]);   // barrera de madera con su estribo
+    if(!basico) repite(caja(.14,1.25,.1,0,.68,0),rojoOsc,N,i=>[i*paso,r-.02,0],false); for(let a=20;a<360;a+=40) if(Math.abs(a-180)>30) pieza(madera,a,bajo.de-1.75,.75,2.2,1.4,.1);
     giro(piso,[[bajo.de-1.4,.07],[r+.25,.07]]); giro(blanco,[[bajo.de+.05,bajo.desde+.55],[bajo.de-.35,bajo.desde+.55],[bajo.de-.35,1.05],[bajo.de-1.4,1.05],[bajo.de-1.4,.05]]); giro(blanco,[[bajo.de+.05,bajo.desde],[bajo.de+.05,bajo.desde+.55]]);
     giro(verde,[[bajo.de+.06,bajo.desde+.57],[bajo.de-.36,bajo.desde+.57]]); giro(verde,[[bajo.de-1.2,1.07],[bajo.de-1.42,1.07]]);
-    for(const a of [45,135,225,315]){ pieza(rojo,a,r-.7,.7,1.8,1.3,.1); pieza(blanco,a,r-.76,.7,.35,.35,.04); }   // burladeros
+    for(const a of [45,135,225,315]){ pieza(madera,a,r-.7,.7,1.8,1.3,.1); pieza(blanco,a,r-.76,.7,.35,.35,.04); }   // burladeros
     const t=D.toriles; pieza(blanco,t,bajo.de-.1,1.5,8,2.9,1.5); for(const k of [-1,0,1]) pieza(escal,t+k*2.4/bajo.de/G,bajo.de-.9,1.3,1.7,2.3,.12); pieza(rojo,t,bajo.de-.1,3,8.1,.12,1.6); for(const k of [-1,1]) pieza(rojo,t+k*1.9/r/G,r+.08,.75,2,1.55,.2); }
 
   /* ---- accesos: aletas rojas que bajan en curva, telas blancas y escalinata ---- */
@@ -102,7 +122,7 @@ export function crearPlazaToros({world, MED, MT, std, noche, quad, deTriangulos,
   /* ---- andén y muro rojo de afuera, abierto frente a cada acceso ---- */
   { const w=D.muro_exterior, abre=D.accesos.angulos.map(a=>[a-8,a+8]).concat([[s0+360-4,s1+360+2]]).sort((a,b)=>a[0]-b[0]); abre.forEach(([,b],i)=>{ const f=abre[(i+1)%abre.length][0]+(i===abre.length-1?360:0); if(f<=b) return; giro(rojo,[[w+.15,0],[w+.15,2],[w-.15,2],[w-.15,0]],b,f); }); }
 
-  for(const [m,l] of lote){ const o=new THREE.Mesh(mergeGeometries(l.map(g=>{ g=g.index?g.toNonIndexed():g; if(!g.attributes.normal) g.computeVertexNormals(); for(const k of Object.keys(g.attributes)) if(!['position','normal','uv'].includes(k)) g.deleteAttribute(k); return g; })),m); o.castShadow=o.receiveShadow=true; grupo.add(o); }
+  for(const [m,l] of lote){ const o=new THREE.Mesh(mergeGeometries(l.map(g=>{ g=g.index?g.toNonIndexed():g; if(!g.attributes.normal) g.computeVertexNormals(); for(const k of Object.keys(g.attributes)) if(!['position','normal','uv'].includes(k)) g.deleteAttribute(k); return g; })),m); o.castShadow=!telas.includes(m); o.receiveShadow=true; grupo.add(o); }
 
   /* ---- luces de noche: reflectores blancos sobre la cresta y cálidas al pie del muro ---- */
   const blancas=[], calidas=[]; for(let i=0;i<N;i+=4){ const p=P(i*paso,Ri+.4,H-2.4); blancas.push(p[0]+cx,p[1],p[2]+cz); }
@@ -111,5 +131,37 @@ export function crearPlazaToros({world, MED, MT, std, noche, quad, deTriangulos,
 
   /* ---- sitio para eventos: origen en el centro del ruedo, a ras de arena; el público mira hacia -Z y la tarima va en z=-fondo ---- */
   const eventos=new THREE.Group(); eventos.name='plaza-eventos'; eventos.position.y=.07; eventos.rotation.y=-(D.eventos.tarima_angulo+90)*G; grupo.add(eventos);
-  return { grupo, eventos, blancas, calidas };
+  const tarima=crearTarima({grupo:eventos,E:D.eventos,std,noche,caja,basico,liviano}); telas.push(...tarima.telas); eventos.updateWorldMatrix(true,true); for(const f of tarima.focos) blancas.push(...eventos.localToWorld(new THREE.Vector3(...f)).toArray());
+  // dónde quedan los ojos de quien se para o se sienta en el punto p (del mundo); null si ahí no se puede estar
+  const sitio=p=>{ const x=p.x-cx, z=p.z-cz, r=Math.hypot(x,z), a=Math.atan2(z,x)/G, en=(r,y)=>{ const q=P(a,r,y); return new THREE.Vector3(q[0]+cx,q[1],q[2]+cz); };
+    const l=eventos.worldToLocal(p.clone()), arriba=tarima.encima(l); if(arriba) return eventos.localToWorld(arriba); if(r<D.ruedo+2&&tarima.debajo(l)) return null;
+    if(r<D.ruedo+.4) return en(Math.min(r,D.ruedo-1),1.7); if(r>R||p.y<.8) return null;
+    if(r>Ri-.6) return p.y>yG-1?en(Math.max(Ri+.7,Math.min(r,R-1.5)),yG+1.65):null;
+    for(const n of [bajo,alto]) if(r>=n.de-2&&r<=n.a){ const dr=(n.a-n.de)/n.filas, k=Math.max(0,Math.min(n.filas-1,Math.floor((r-n.de)/dr))); return en(n.de+dr*(k+.3),n.desde+(n.hasta-n.desde)/n.filas*(k+1)+1.15); }
+    return en(bajo.a+.8,yP+1.65); };
+  // puestos para recorrer: [ángulo desde el frente de la tarima, radio, altura del punto]
+  const puestos=D.eventos.puestos.map(([a,r,y])=>{ const q=P(D.eventos.tarima_angulo+180+a,r,y); return new THREE.Vector3(q[0]+cx,q[1],q[2]+cz); });
+  return { grupo, eventos, blancas, calidas, telas, sitio, puestos, pantalla:tarima.pantalla };
 }
+
+/* ---- texturas ---- */
+function lienzo(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; return [c,c.getContext('2d')]; }
+function textura(c){ const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; t.wrapS=t.wrapT=THREE.RepeatWrapping; return t; }
+const azar=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(4242);
+function ladrillos(g,x0,y0,w,h,bw,bh){ g.fillStyle='#8f6552'; g.fillRect(x0,y0,w,h); for(let j=0,y=0;y<h;j++,y+=bh) for(let x=j%2?-bw/2:0;x<w;x+=bw){ const l=43+azar()*11; g.fillStyle=`hsl(${13+azar()*5},${50+azar()*9}%,${l}%)`; g.fillRect(x0+x+1,y0+y+1,bw-2,bh-2); } }
+function texArena(){ const [c,g]=lienzo(256,256); g.fillStyle='#cbb184'; g.fillRect(0,0,256,256); for(let k=0;k<5000;k++){ g.fillStyle=azar()<.5?'rgba(120,92,50,.13)':'rgba(255,240,205,.13)'; const s=1+azar()*2.5; g.fillRect(azar()*256,azar()*256,s,s); } return textura(c); }
+// 2 m de muro: 8 ladrillos por hilada, 24 hiladas
+function texLadrillo(){ const [c,g]=lienzo(512,512); ladrillos(g,0,0,512,512,64,512/24); const t=textura(c); t.repeat.set(3,3); return t; }
+// una fila de la gradería, 4 asientos de 50 cm. De abajo arriba: frente 0-.4, banca .4-.6, espalda .6-.66, pasillo .66-1
+function texGrada(){ const [c,g]=lienzo(256,256), Y=v=>256*(1-v), franja=(v0,v1,col)=>{ g.fillStyle=col; g.fillRect(0,Y(v1),256,Y(v0)-Y(v1)); };
+  g.save(); g.beginPath(); g.rect(0,Y(.4),256,256); g.clip(); ladrillos(g,0,Y(.4),256,104,32,17); g.restore(); franja(.4,.6,'#cfc9be'); franja(.6,.66,'#8a5a48'); franja(.66,1,'#a39d93');
+  for(let k=0;k<4;k++){ g.fillStyle='#ece7dc'; g.fillRect(k*64+9,Y(.37),44,Y(.13)-Y(.37)); g.fillStyle='rgba(60,45,38,.4)'; g.fillRect(k*64,Y(.6),2,Y(.4)-Y(.6)); g.fillRect(k*64+32,Y(1),1.5,Y(.66)-Y(1)); }
+  g.fillStyle='rgba(50,45,40,.35)'; g.fillRect(0,Y(.83),256,1.5); return textura(c); }
+// baranda verde: 'aros' termina en arcos redondos, 'barras' con pasamanos. 2 m de largo
+function texBaranda(tipo){ const [c,g]=lienzo(256,128); g.strokeStyle='#1f6a48'; g.fillStyle='#1f6a48'; g.lineWidth=5;
+  if(tipo==='aros'){ for(let x=0;x<256;x+=32){ g.beginPath(); g.moveTo(x+4,128); g.lineTo(x+4,18); g.arc(x+16,18,12,Math.PI,0); g.lineTo(x+28,128); g.stroke(); } g.fillRect(0,44,256,8); g.fillRect(0,108,256,8); }
+  else { for(let x=8;x<256;x+=16) g.fillRect(x-2,6,4,122); g.fillRect(0,0,256,10); g.fillRect(0,112,256,9); }
+  const t=textura(c); t.wrapT=THREE.ClampToEdgeWrapping; return t; }
+// arriba el letrero de salida; abajo los números 1 a 8 dentro de un círculo
+function texLetras(){ const [c,g]=lienzo(1024,256); g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#f4efe6'; g.font='800 84px Archivo, Arial, sans-serif'; g.fillText('SALIDA DE EMERGENCIA',512,68,980);
+  g.fillStyle=g.strokeStyle='#23211f'; g.lineWidth=7; g.font='800 74px Archivo, Arial, sans-serif'; for(let k=0;k<8;k++){ g.beginPath(); g.arc(k*128+64,192,54,0,7); g.stroke(); g.fillText(k+1,k*128+64,197); } const t=textura(c); t.wrapT=THREE.ClampToEdgeWrapping; return t; }

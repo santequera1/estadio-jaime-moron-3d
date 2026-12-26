@@ -66,7 +66,10 @@ Luego abre http://127.0.0.1:5173. No hay nada que compilar: los archivos se sirv
 - `fachada-sur.js`: el lado sur por fuera, hacia la avenida: el edificio de entrada con rejilla amarilla y portón, el bloque beige con columnas del muro y de la espalda de la sur alta, y el muro bajo con talud de pasto.
 - `espalda-norte.js`: la espalda de la norte alta por fuera: el muro de bloque con columnas y franjas bajo la gradería que vuela, las vigas de la losa y el talud de tierra.
 - `fachada-oriental.js`: la espalda de la oriental alta, hacia la plaza de toros: locales bajos de techo plano, techos azules en los extremos y dos entradas con marquesina (la del medio con escalinata).
-- `plaza-toros.js`: la plaza de toros. El ruedo queda libre para montar eventos en el grupo `plaza-eventos`.
+- `plaza-toros.js`: la plaza de toros. Se puede entrar y mirar desde la arena, la gradería o la galería.
+- `tarima.js`: la tarima de eventos dentro de la plaza, con techo, parlantes y pantalla.
+- `pantalla.js`: reproduce videos en esa pantalla, de un archivo o de un enlace (YouTube, Vimeo, Google Drive, un `.mp4` directo o un canal en vivo de Kick o Twitch). El archivo que elige un visitante no se sube: se abre solo en su navegador.
+- `videos/lista.json`: los videos que aparecen para todo el mundo. Cada uno es `{"titulo":"…","enlace":"https://…"}`; el enlace también puede ser un archivo de la misma carpeta, como `videos/feria.mp4`.
 - `rejas.js`: la reja baja (norte y occidental) y la reja curva de la calle, con sus portones y bolardos. El recorrido está en `medidas.json`.
 - `plano/medidas.json`: todas las medidas, en metros, con origen en el centro de la cancha (+X oriente, +Z sur). Si algo cambia de tamaño o de sitio, se cambia aquí.
 - `modelos/`: el techo de la tribuna occidental y las sillas en `.glb`, con sus fuentes de Blender (`.blend` y los scripts `.py`).

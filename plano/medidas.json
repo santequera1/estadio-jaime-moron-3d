@@ -257,14 +257,17 @@
   "altura": 15.6,
   "arcos": 80,
   "radio_galeria": 47.2,
-  "piso_galeria": 8.4,
+  "piso_galeria": 9.1,
+  "arranque_arco": 1.5,
+  "banca": 0.17,
   "banda_desde": 4.9,
   "ruedo": 20.4,
   "graderia": [
-   { "de": 24.3, "a": 34.4, "desde": 1.4, "hasta": 4.1, "filas": 11 },
-   { "de": 36, "a": 46.6, "desde": 4.9, "hasta": 7.7, "filas": 12 }
+   { "de": 24.3, "a": 34.4, "desde": 1.5, "hasta": 4.9, "filas": 11 },
+   { "de": 36, "a": 46.6, "desde": 5.6, "hasta": 8.4, "filas": 12 }
   ],
   "escaleras_bajas": [358, 41, 89, 130, 178, 217, 268, 307],
+  "numeros": [8, 7, 6, 5, 4, 3, 2, 1],
   "escaleras_altas": [17, 62, 107, 150, 195, 239, 283, 324],
   "toriles": 0,
   "accesos": { "angulos": [15.75, 105.75, 195.75, 285.75], "vanos": 5, "largo": 8.5 },
@@ -277,7 +280,7 @@
    "pasarela": [[54, -15.2], [72.5, -21]],
    "casita": [47, -48, 45]
   },
-  "eventos": { "nota": "ruedo libre de 20 m de radio. En la foto cenital la tarima está del lado del estadio (ángulo 180), mide unos 16 x 12 m y su centro queda a 14 m del centro", "tarima_angulo": 180, "tarima_fondo": 14, "tarima": [16, 12], "radio_libre": 20 }
+  "eventos": { "nota": "ruedo libre de 20 m de radio. En la foto cenital la tarima está del lado del estadio (ángulo 180), mide unos 16 x 12 m y su centro queda a 14 m del centro", "tarima_angulo": 180, "tarima_fondo": 12.4, "tarima": [16, 9.6], "tarima_alto": 1.5, "techo_alto": 10.4, "pantalla": [12.8, 7.2], "puestos_nota": "[ángulo desde el frente de la tarima, radio, altura]", "puestos": [[0, 9, 0], [14, 28, 3], [-24, 31, 4], [6, 41, 7], [-38, 49, 9.2]], "radio_libre": 20 }
  },
  "acceso_norte": {
   "nota": "alturas y vanos estimados con una captura de Street View; faltan fotos de frente. niveles = piso de la rejilla, techo de la rejilla, piso de la persiana, techo de la persiana",

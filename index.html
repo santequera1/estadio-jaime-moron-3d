@@ -132,6 +132,25 @@
   .toast{position:fixed;top:78px;left:50%;transform:translateX(-50%) translateY(-10px);z-index:9;padding:10px 16px;border-radius:12px;background:var(--glass-2);border:1px solid var(--line);font-size:13px;font-weight:600;opacity:0;transition:.35s;pointer-events:none}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+  /* ---------- video en la pantalla de la plaza ---------- */
+  #capaVideo{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+  .en-pantalla{position:absolute;left:0;top:0;border:0;background:#000;transform-origin:0 0;pointer-events:auto}
+  .cine{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:7;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 190px);overflow:auto;border-radius:20px;padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;background:var(--glass-2)}
+  .cine header{display:flex;align-items:center;justify-content:space-between}
+  .cine h2{font-size:16px;font-weight:800}
+  .cine p{font-size:12px;color:var(--muted);text-align:center}
+  .cine form{display:flex;gap:8px}
+  .cine input[type=text]{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:#fff;font:600 16px Archivo,system-ui,sans-serif;padding:0 12px;outline:0}   /* 16px: con menos, el iPhone acerca la página */
+  .cine input[type=text]::placeholder{font-size:13px;color:var(--muted)}
+  .cine input[type=text]:focus-visible,.cine-arch:focus-within{outline:2px solid var(--yellow);outline-offset:1px}
+  .cine-arch{justify-content:center;border:1px dashed var(--line);cursor:pointer}
+  .cine-arch input{position:absolute;opacity:0;width:1px;height:1px}
+  .cine-ahora{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;border-radius:12px;background:rgba(255,255,255,.07)}
+  .cine-ahora b{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cine-ahora .btn{height:38px;padding:0 10px;font-size:13px}
+  #cineLista button{display:block;width:100%;padding:10px 12px;border-radius:10px;font-size:13.5px;font-weight:600;text-align:left}
+  #cineLista button:hover{background:rgba(255,255,255,.08)}
+
   /* ---------- modal mapa ---------- */
   .modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(3,5,8,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:fade .25s ease}
   @keyframes fade{from{opacity:0}to{opacity:1}}
@@ -279,6 +298,8 @@
   </div>
   <div id="viewBar" class="glass bar hidden">
     <button class="btn ghost" id="vbAlt"></button>
+    <button class="btn primary hidden" id="vbPlaza"></button>
+    <button class="btn primary hidden" id="vbVideo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M10 7.8v5.4l4.6-2.7zM8 21h8"/></svg>Poner video</button>
     <button class="btn primary" id="vbBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5"/><path d="M3 11h18v5H3zM6 16v4M18 16v4"/></svg>Volver a mi asiento</button>
   </div>
 </div>
@@ -312,6 +333,17 @@
 <div id="hint" class="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><span>Arrastra para mirar · toca cualquier asiento para ir allí</span></div>
 <div id="tip" class="tip hidden"></div>
 <div id="toast" class="toast"></div>
+
+<!-- plaza de toros: reproductores que se ajustan a la pantalla de la tarima, y panel para elegir el video -->
+<div id="capaVideo"></div>
+<section id="cine" class="glass cine hidden" aria-label="Video en la pantalla">
+  <header><h2>Video en la pantalla</h2><button class="x" id="cineX" aria-label="Cerrar">×</button></header>
+  <div id="cineAhora" class="cine-ahora hidden"><b id="cineTit"></b><button class="btn ghost" id="cinePausa"></button><button class="btn ghost" id="cineMudo"></button><button class="btn ghost" id="cineQuita">Quitar</button></div>
+  <form id="cineForm"><input id="cineUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Pega un enlace de YouTube, Kick, Twitch, Vimeo, Drive o .mp4" aria-label="Enlace del video"><button class="btn primary">Reproducir</button></form>
+  <label class="btn ghost cine-arch"><input id="cineArch" type="file" accept="video/*">Elegir un video de este equipo</label>
+  <p>El archivo no se sube: solo lo ves tú, en este navegador.</p>
+  <div id="cineLista"></div>
+</section>
 <div id="picker" class="glass pick hidden" role="listbox"></div>
 
 <div id="mapModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
@@ -351,6 +383,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { crearPantalla } from './pantalla.js';
 import { crearEntorno, ruido, texConcreto, uvMundo, texturasLivianas } from './entorno.js';
 import { crearDetalles } from './cancha-detalles.js';
 import { crearFrenteOccidental } from './occidental-detalles.js';
@@ -1155,6 +1188,20 @@ function goLugar(k){
   const [pos,tgt,lim]=v; targetFov=50;
   flyTo(pos,quatLooking(pos,tgt),()=>orbitar(tgt,lim));
 }
+/* Dentro de la plaza de toros: la cámara queda en un puesto y se mira alrededor, igual que desde una silla del estadio.
+   Se cambia de puesto tocando la gradería, la arena, la galería o la tarima */
+let cine=null, puesto=0;
+function enfocarPantalla(){ // [punto, fov] para que la pantalla quede a buen tamaño, también con el celular vertical
+  const d=camera.position.distanceTo(cine.centro), a=2*Math.atan(cine.ancho/2/d)/(camera.aspect<1?.92:.42), vf=2*Math.atan(Math.tan(Math.min(a,2.4)/2)/camera.aspect)/DEG;
+  return [cine.centro, clamp(vf,24,camera.aspect<1?78:58)]; }
+function goPlaza(punto){
+  const pl=entorno?.plaza, ojo=pl&&pl.sitio(punto??pl.puestos[puesto%pl.puestos.length]); if(!ojo) return false;
+  state.mode='dentro'; state.lugar='plaza'; updateModeUI();
+  const deFrente=ojo.clone().sub(cine.centro).dot(cine.frente)>3, enTarima=ojo.distanceTo(cine.centro)<11.5&&ojo.y>2.5;   // parado en la tarima se mira al público
+  const antes=camera.position.clone(); camera.position.copy(ojo); let [c,f]=enfocarPantalla(); camera.position.copy(antes);
+  const p=MED.plaza_de_toros.centro; if(enTarima||!deFrente){ c=enTarima?new THREE.Vector3(p[0],4,p[1]).addScaledVector(cine.frente,20):new THREE.Vector3(p[0],3,p[1]); f=62; }
+  const q=quatLooking(ojo,c); targetFov=f; flyTo(ojo,q,()=>{ setLookFromQuat(q); }); return true;
+}
 function orbita(){ return state.mode==='aerial'||state.mode==='lugar'; }   // la cámara gira alrededor de un punto
 function lookMode(){ return !orbita(); }
 
@@ -1179,7 +1226,7 @@ function findSeat(code){
   const row=sec.rows.find(r=>r.label===rowL)||sec.rows[Math.floor(sec.rows.length/2)];
   const n=clamp(parseInt(num)||1,1,row.seats.length); return row.seats[n-1];
 }
-function writeHash(){ const s=seats[state.seat]; if(!s) return; const m=state.mode==='seat'?'':'/'+({aerial:'aerea', field:'cancha', lugar:state.lugar, goal:'porteria-'+PORTERIAS[state.vi%2].n, corner:'esquina-'+ESQUINAS[state.vi%4].n})[state.mode]; history.replaceState(null,'',`${location.search}#${seatCode(s)}${m}`); }
+function writeHash(){ const s=seats[state.seat]; if(!s) return; const m=state.mode==='seat'?'':'/'+({aerial:'aerea', field:'cancha', lugar:state.lugar, dentro:'plaza-dentro', goal:'porteria-'+PORTERIAS[state.vi%2].n, corner:'esquina-'+ESQUINAS[state.vi%4].n})[state.mode]; history.replaceState(null,'',`${location.search}#${seatCode(s)}${m}`); }
 
 /* ============================ UI ============================ */
 const selSec=$('selSec'), selRow=$('selRow'), selSeat=$('selSeat');
@@ -1254,13 +1301,30 @@ function updateModeUI(){
     const alt=$('vbAlt');
     if(state.mode==='aerial'){ alt.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="1.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.5"/></svg>Cancha`; alt.onclick=()=>goField(); }
     else if(state.mode==='goal'||state.mode==='corner'){ const m=state.mode; alt.innerHTML=document.querySelector(`#viewsMenu [data-view=${m}] svg`).outerHTML+(m==='goal'?'Otra portería':'Otra esquina'); alt.onclick=()=>goField(m); }
+    else if(state.mode==='dentro'){ alt.textContent='Salir'; alt.onclick=()=>goLugar('plaza'); }
     else { alt.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2l3 6 6 1-4.5 4.3L18 20l-6-3.2L6 20l1.5-6.7L3 9l6-1z"/></svg>Vista aérea`; alt.onclick=goAerial; }
   }
-  pin.visible = state.mode!=='seat';
+  const dentro=state.mode==='dentro', enPlaza=dentro||(state.mode==='lugar'&&state.lugar==='plaza'), vp=$('vbPlaza');
+  vp.classList.toggle('hidden',!enPlaza); vp.classList.toggle('primary',!dentro); vp.classList.toggle('ghost',dentro); vp.textContent=dentro?'Otro puesto':'Entrar a la plaza'; vp.onclick=()=>{ if(dentro) puesto++; goPlaza(); };
+  $('vbVideo').classList.toggle('hidden',!dentro); $('vbBack').classList.toggle('hidden',dentro); $('vbBack').classList.toggle('primary',!enPlaza); $('vbBack').classList.toggle('ghost',enPlaza);
+  if(!dentro) abrirCine(false); cine?.dentro(enPlaza);
+  pin.visible = state.mode!=='seat' && !dentro;
   $('tip').classList.add('hidden');
   writeHash();
 }
 $('vbBack').onclick=()=>goSeatView();
+/* --- video en la pantalla de la plaza (pantalla.js) --- */
+function abrirCine(si){ $('cine').classList.toggle('hidden',!si); if(si&&matchMedia('(hover:hover)').matches) $('cineUrl').focus({preventScroll:true}); }
+function verCine(){ const [c,f]=enfocarPantalla(); if(state.mode==='dentro'&&!tween&&camera.position.clone().sub(cine.centro).dot(cine.frente)>3){ lookAtSmooth(c); targetFov=f; } abrirCine(false); }
+function crearCine(){
+  cine=crearPantalla({malla:entorno.plaza.pantalla, camera, capa:$('capaVideo'), aviso:toast, cambio:e=>{ $('cineAhora').classList.toggle('hidden',!e.hay); $('cineTit').textContent=e.titulo; $('vbVideo').lastChild.textContent=e.hay?'Video':'Poner video';
+    for(const b of ['cinePausa','cineMudo']) $(b).classList.toggle('hidden',!e.propio); $('cinePausa').textContent=e.pausado?'Seguir':'Pausa'; $('cineMudo').textContent=e.mudo?'Activar sonido':'Silenciar'; }});
+  $('vbVideo').onclick=()=>abrirCine($('cine').classList.contains('hidden')); $('cineX').onclick=()=>abrirCine(false);
+  $('cinePausa').onclick=()=>cine.alternar(); $('cineMudo').onclick=()=>cine.mudo(); $('cineQuita').onclick=()=>cine.quitar();
+  $('cineForm').onsubmit=e=>{ e.preventDefault(); const t=$('cineUrl').value; if(!t.trim()) return; if(cine.enlace(t)){ $('cineUrl').value=''; $('cineUrl').blur(); verCine(); } else toast('Ese enlace no sirve: usa YouTube, un canal de Kick o Twitch, Vimeo, Drive o un .mp4'); };
+  $('cineArch').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f){ cine.archivo(f); verCine(); } };
+  fetch('videos/lista.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(l=>{ for(const v of l){ const b=document.createElement('button'); b.type='button'; b.textContent=v.titulo; b.onclick=()=>{ if(cine.enlace(new URL(v.enlace,location.href).href,v.titulo)) verCine(); else toast('No se pudo abrir ese video'); }; $('cineLista').append(b); } }).catch(()=>{});
+}
 $('viewsBtn').onclick=e=>{ e.stopPropagation(); $('viewsMenu').classList.toggle('hidden'); };
 document.addEventListener('click',()=>$('viewsMenu').classList.add('hidden'));
 document.querySelectorAll('#viewsMenu button').forEach(b=>b.onclick=()=>{ const v=b.dataset.view; if(v==='seat') goSeatView(); else if(v==='aerial') goAerial(); else if(LUGARES[v]) goLugar(v); else goField(v); });
@@ -1312,6 +1376,7 @@ function lookAtSmooth(target){ const q=quatLooking(camera.position,target); cons
 $('recBtn').onclick=()=>{
   if(state.mode==='seat'){ lookAtSmooth(new THREE.Vector3(0,0,0)); targetFov=62; }
   else if(state.mode==='lugar') goLugar(state.lugar);
+  else if(state.mode==='dentro'){ const [c,f]=enfocarPantalla(); lookAtSmooth(c); targetFov=f; }
   else if(state.mode!=='aerial'){ const [,t,f]=vistaCampo(); lookAtSmooth(t); targetFov=f; }
   else goAerial();
 };
@@ -1353,8 +1418,10 @@ canvas.addEventListener('pointermove',e=>{
   if(!tween && !drag){
     const now=performance.now(); if(now-lastHover<90) return; lastHover=now;
     const a=apuntar(e), id=a?.seat??null, tip=$('tip');
-    resaltar(a?.lugar && !(state.mode==='lugar'&&state.lugar===a.lugar) ? a.lugar : null);
-    if(a?.lugar){ const aqui=state.mode==='lugar'&&state.lugar===a.lugar; tip.innerHTML=`${LUGARES[a.lugar].nombre}<small>${aqui?'lo estás viendo':'clic para verlo de cerca'}</small>`; tip.style.left=e.clientX+'px'; tip.style.top=e.clientY+'px'; tip.classList.remove('hidden'); canvas.style.cursor='pointer'; }
+    const enL=a?.lugar&&(state.mode==='lugar'||state.mode==='dentro')&&state.lugar===a.lugar, pasa=enL&&a.lugar==='plaza'?(a.obj.name==='pantalla'&&state.mode==='dentro'?'clic para '+(cine.estado().propio?'pausar o seguir':'poner un video'):entorno.plaza.sitio(a.punto)?'clic para mirar desde aquí':null):null;
+    resaltar(a?.lugar && !enL ? a.lugar : null);
+    if(enL&&!pasa&&state.mode==='dentro'){ tip.classList.add('hidden'); canvas.style.cursor=''; }
+    else if(a?.lugar){ tip.innerHTML=`${LUGARES[a.lugar].nombre}<small>${pasa||(enL?'lo estás viendo':'clic para verlo de cerca')}</small>`; tip.style.left=e.clientX+'px'; tip.style.top=e.clientY+'px'; tip.classList.remove('hidden'); canvas.style.cursor='pointer'; }
     else if(id!=null){ const s=seats[id], sec=sections[s.sec], aqui=id===state.seat&&state.mode==='seat'; tip.innerHTML=`${sec.trib.name} · Sección ${sec.k}<small>Fila ${sec.rows[s.row].label} · Asiento ${s.num} — ${aqui?'estás aquí':'clic para ir'}</small>`; tip.style.left=e.clientX+'px'; tip.style.top=e.clientY+'px'; tip.classList.remove('hidden'); canvas.style.cursor='pointer'; }
     else { tip.classList.add('hidden'); canvas.style.cursor=''; }
     if(hoverId!==id){ if(hoverId!=null && hoverId!==state.seat) paintSeat(hoverId,seats[hoverId].color); hoverId=id; if(id!=null && id!==state.seat) paintSeat(id,HOVER); }
@@ -1367,7 +1434,9 @@ function soltar(e,cancelado){
   if(dedos.size){ const r=[...dedos.values()][0]; drag.x=r.x; drag.y=r.y; return; }   // queda un dedo: sigue mirando sin saltar
   const moved=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy), cerro=drag.cerro, varios=drag.varios; drag=null;
   if(!cancelado && !varios && moved<(e.pointerType==='touch'?10:6) && !tween && !cerro){ const a=apuntar(e), id=a?.seat??null;
-    if(a?.lugar){ if(!(state.mode==='lugar'&&state.lugar===a.lugar)){ $('tip').classList.add('hidden'); goLugar(a.lugar); } }
+    if(a?.lugar==='plaza'&&state.lugar==='plaza'&&(state.mode==='lugar'||state.mode==='dentro')){ $('tip').classList.add('hidden');
+      if(a.obj.name==='pantalla'&&state.mode==='dentro'){ if(cine.estado().propio) cine.alternar(); else abrirCine(true); } else goPlaza(a.punto); }
+    else if(a?.lugar){ if(!(state.mode==='lugar'&&state.lugar===a.lugar)){ $('tip').classList.add('hidden'); goLugar(a.lugar); } }
     else if(id!=null && !(id===state.seat&&state.mode==='seat')){ $('tip').classList.add('hidden'); selectSeat(id); } }
 }
 addEventListener('pointerup',e=>soltar(e,false));
@@ -1381,7 +1450,7 @@ function apuntar(e){
   const lug=Object.entries(LUGARES).map(([k,L])=>[k,L.obj()]).filter(([,o])=>o);
   const targets=[...seatLods.map(o=>o.mesh), standMesh, roof, ...lug.map(([,o])=>o)].filter(Boolean);
   const h=ray.intersectObjects(targets,true)[0]; if(!h) return null;
-  for(const [k,o] of lug){ let p=h.object; while(p&&p!==o) p=p.parent; if(p) return {lugar:k}; }
+  for(const [k,o] of lug){ let p=h.object; while(p&&p!==o) p=p.parent; if(p) return {lugar:k, obj:h.object, punto:h.point}; }
   if(h.instanceId==null) return null;
   const o=seatLods.find(o=>o.mesh===h.object); return o ? {seat:o.ids[h.instanceId]} : null;
 }
@@ -1400,6 +1469,8 @@ function latir(t){ if(!brillo) return; const s=Math.sin(t*5), f=1.35+.2*s; _bril
 canvas.addEventListener('pointerleave',()=>{ resaltar(null); if(!drag) $('tip').classList.add('hidden'); });
 addEventListener('keydown',e=>{
   if(e.target.tagName==='SELECT') return;
+  if(e.key==='Escape'&&!$('cine').classList.contains('hidden')){ abrirCine(false); return; }
+  if(e.target.tagName==='INPUT') return;
   if(e.key==='Escape'){ if(!closePick(true) && !cerrarInfo()) closeMap(); return; }
   if(!$('mapModal').classList.contains('hidden')) return;
   if(e.key==='m'||e.key==='M') openMap();
@@ -1542,6 +1613,7 @@ function frameLoop(){
   for(const tx of adTextures) tx.offset.x=(tx.offset.x+dt*0.035)%1;
   if(pin.visible){ pin.position.y=seats[state.seat].y+1.2+Math.sin(t*3)*0.35; }
   scoreT+=dt; if(scoreT>15){ scoreT=0; drawScreens(); }
+  if(cine) cine.sigue(state.mode==='dentro' && camera.position.y<30 && camera.position.distanceTo(cine.centro)<62);
   if(BASICO) renderer.render(scene,camera); else composer.render();
   if(MEDIR) medida.cuadros++;
   if(wantShot){ wantShot=false; canvas.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`jaime-moron-${seats[state.seat]?seatCode(seats[state.seat]).replaceAll('/','-'):'vista'}.png`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast('Captura guardada'); }); }
@@ -1581,7 +1653,7 @@ async function boot(){
   frenteOcc=crearFrenteOccidental({world, p:occ, sweep, uList, shapeAt, texConcreto, uvMundo, verde:'#2c6a4d'});   // muro, descansos, escaleras y barandas entre la baja y la alta
   await step('Atornillando las sillas…',70); buildSeatMeshes(seatGltfs.map(g=>firstMesh(g.scene).geometry));
   await step('Encendiendo las torres…',82); buildLights(); buildScreens();
-  await step('Construyendo los alrededores…',92); buildSurroundings();
+  await step('Construyendo los alrededores…',92); buildSurroundings(); crearCine();
   fillSecSelect();
   const [code, mode] = (()=>{ const h=decodeURIComponent(location.hash.slice(1)); const p=h.split('/'); return p.length>=3?[p.slice(0,3).join('/'),p[3]]:[CONFIG.defaultSeat,null]; })();
   const id=findSeat(code) ?? findSeat(CONFIG.defaultSeat) ?? 0;
@@ -1599,12 +1671,13 @@ async function boot(){
     if(m==='aerea') goAerial(); else if(m==='cancha') goField();
     else if(m==='porteria') goField('goal',Math.max(0,PORTERIAS.findIndex(p=>p.n===n)));
     else if(m==='esquina') goField('corner',Math.max(0,ESQUINAS.findIndex(p=>p.n===n)));
+    else if(m==='plaza'&&n==='dentro') goPlaza();
     else if(LUGARES[m]) goLugar(m);
     else goSeatView(); }, 250);
   const covered=seats.filter(s=>s.covered).length;
   console.log(`[estadio] ${seats.length} asientos en ${sections.length} secciones · ${covered} bajo techo`);
   console.log('[estadio] grada alta occidental vs techo:', JSON.stringify(fit));
-  if(DEBUG) window.__estadio={setFov:f=>{targetFov=f;},frenteOcc,THREE,camera,look,seats,sections,state,controls,pieces,roof,roofReport,seatLods,applyTod,goAerial,goField,goSeatView,goLugar,selectSeat,findSeat,updateSeatLOD,scene,renderer,gtao,sun,entorno,composer};
+  if(DEBUG) window.__estadio={setFov:f=>{targetFov=f;},frenteOcc,THREE,camera,look,seats,sections,state,controls,pieces,roof,roofReport,seatLods,applyTod,goAerial,goField,goSeatView,goLugar,goPlaza,cine,verCine,selectSeat,findSeat,updateSeatLOD,scene,renderer,gtao,sun,entorno,composer};
 }
 boot();
 
