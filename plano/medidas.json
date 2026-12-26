@@ -174,7 +174,20 @@
     "A",
     32.1
    ]
-  ]
+  ],
+  "espalda": {
+   "nota": "por fuera, mirando a la plaza de toros: una franja de locales bajos de techo plano gris, a alturas distintas, con techos azules en los extremos, y dos entradas con marquesina como las de la occidental. Según una aérea oblicua y una cenital, sin fotos de frente: alturas y anchos estimados, +-1 m. z de las entradas = centro del vano",
+   "fondo": 4.2,
+   "z": [-49.5, 44.5],
+   "modulo": 7.5,
+   "altos": [3.4, 4.0, 3.6],
+   "azules": 7,
+   "columnas": 6.4,
+   "entradas": [
+    { "z": -2.5, "ancho": 9, "escalones": 5, "marquesina": 3.8 },
+    { "z": -37.5, "ancho": 6.5, "escalones": 0, "marquesina": 3.2 }
+   ]
+  }
  },
  "norte_alta": {
   "centro": [

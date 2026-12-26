@@ -65,6 +65,7 @@ Luego abre http://127.0.0.1:5173. No hay nada que compilar: los archivos se sirv
 - `costillas.js`: la fachada de la occidental, con sus pliegues, costillas y entradas.
 - `fachada-sur.js`: el lado sur por fuera, hacia la avenida: el edificio de entrada con rejilla amarilla y portón, el bloque beige con columnas del muro y de la espalda de la sur alta, y el muro bajo con talud de pasto.
 - `espalda-norte.js`: la espalda de la norte alta por fuera: el muro de bloque con columnas y franjas bajo la gradería que vuela, las vigas de la losa y el talud de tierra.
+- `fachada-oriental.js`: la espalda de la oriental alta, hacia la plaza de toros: locales bajos de techo plano, techos azules en los extremos y dos entradas con marquesina (la del medio con escalinata).
 - `plaza-toros.js`: la plaza de toros. El ruedo queda libre para montar eventos en el grupo `plaza-eventos`.
 - `rejas.js`: la reja baja (norte y occidental) y la reja curva de la calle, con sus portones y bolardos. El recorrido está en `medidas.json`.
 - `plano/medidas.json`: todas las medidas, en metros, con origen en el centro de la cancha (+X oriente, +Z sur). Si algo cambia de tamaño o de sitio, se cambia aquí.

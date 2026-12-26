@@ -11,6 +11,7 @@ import { crearAccesoNorte } from './acceso-norte.js';
 import { crearCostillas } from './costillas.js';
 import { crearFachadaSur } from './fachada-sur.js';
 import { crearEspaldaNorte } from './espalda-norte.js';
+import { crearFachadaOriental } from './fachada-oriental.js';
 
 const TAU = Math.PI*2, DEG = Math.PI/180;
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -286,6 +287,7 @@ export function crearEntorno(ctx){
   const rejas=crearRejas({world,MED,MT,pon,caja,std,enAv,basico,liviano});
   crearFachadaSur({MED,MT,pon,caja,std,sweep,ovalF,arcF,sampleS,accesos:ctx.accesos,enAv});
   crearEspaldaNorte({MED,MT,pon,caja,std,sweep,arcF});
+  crearFachadaOriental({MED,MT,pon,caja,std,baranda});
   for(const [x0,x1] of [[80,122],[150,196]]){ const [ax,az,a]=enAv((x0+x1)/2,0), l=(x1-x0)*1.08; pon(MT.blanco,caja(l,.35,5.6,ax,4.4,az,-a)); pon(MT.vidrio,caja(l-2,2.4,3.4,ax,2.3,az,-a)); pon(MT.claro,caja(l,1,4,ax,.5,az,-a)); }
   const poste=(x,z,h,ang,brazo=2.2)=>{ pon(MT.metal,new THREE.CylinderGeometry(.07,.13,h,6).translate(x,h/2,z)); const c=Math.cos(ang),s2=Math.sin(ang); pon(MT.metal,caja(brazo,.08,.08,x+c*brazo/2,h,z+s2*brazo/2,-ang)); pon(MT.blanco,caja(.7,.12,.28,x+c*brazo,h-.03,z+s2*brazo,-ang)); luces.push(x+c*brazo,h-.2,z+s2*brazo); };
   for(let x=-220;x<=410;x+=28) for(const d of [-18,18]){ const [px,pz,a]=enAv(x+(d>0?14:0),d); poste(px,pz,9.5,a-Math.sign(d)*Math.PI/2); }
@@ -311,7 +313,7 @@ export function crearEntorno(ctx){
   const bosque=(z0,z1,x0,x1,n,h,ok=()=>true)=>{ for(let i=0,k=0;k<n&&i<n*6;i++){ const x=lerp(x0,x1,rnd()), z=lerp(z0,z1,rnd()); if(!ok(x,z)) continue; k++; const H=h*(.7+rnd()*.6); cerca.push([x,z,H,H*(.9+rnd()*.4)]); } };
   cerca.push([-114,1,11.5,18]);                                     // el árbol grande de la entrada
   fila([[-127,12],[-125,35],[-113,58],[-99,77],[-84,88]],6,8.5,4); fila([[-124,-10],[-118,-30],[-108,-46],[-101,-60],[-97,-70]],6,9,6); cerca.push([-52,-100,13,16],[-62,-103,11,13],[-45,-108,10,12]);
-  fila([[-66,86],[-50,92]],6,8); fila([[-41,90],[-24,92]],7,6); fila([[18,90],[46,92]],7,7);
+  fila([[-66,86],[-50,92]],6,8); fila([[-29,91],[-15,92]],7,6); fila([[18,90],[46,92]],7,7);
   bosque(-48,-8,122,166,22,9.5); bosque(-125,-72,134,186,34,10); bosque(62,98,86,98,9,4.5);
   fila([[108,-60],[118,-20],[128,12],[131,38]],8,9.5,6); fila([[96,-84],[103,-66]],7,9,4); fila([[84,-82],[72,-122]],9,7,4); cerca.push([-117,40,8,8],[-119,55,7,8],[-108,81,6,6]);
   for(let a=150;a<262;a+=7){ const r=77+rnd()*3, H=4+rnd()*3.5; cerca.push([TOROS.x+Math.cos(a*DEG)*r,TOROS.z+Math.sin(a*DEG)*r,H,H*1.2]); }
