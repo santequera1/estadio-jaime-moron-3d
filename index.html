@@ -702,7 +702,8 @@ function makePieces(M){
   for(const [k,code] of [['norte_alta','NOA'],['sur_alta','SUA']]){
     const n=M[k];
     P.push({name:k, kind:'arc', C:n.centro, F:arcF(...n.centro), u0:n.angulos[0], u1:n.angulos[1], tiers:[
-      {rF:n.radio_frente, rB:n.radio_atras, hF:n.altura_frente, hB:n.altura_atras, groups:[{code}]}]});
+      {rF:n.radio_frente, rB:n.radio_atras, hF:n.altura_frente, hB:n.altura_atras, groups:[{code}]}],
+      backBase:n.espalda&&{h:n.espalda.parapeto, r:n.espalda.muro[0], h2:n.espalda.muro[1]}});   // la norte alta vuela sobre un muro más adentro
   }
   return P;
 }
@@ -858,7 +859,7 @@ function buildStands(){
     });
     const last=p.tiers[p.tiers.length-1], rB=last.rB, hT=last.hTop;
     if(p.name==='anillo') add(rB+0.3,hT); else { add(rB,hT+1.1); add(rB+0.3,hT+1.1); }
-    if(p.backBase){ add(rB+0.3,p.backBase.h); add(p.backBase.r,p.backBase.h); add(p.backBase.r,0); }
+    if(p.backBase){ add(rB+0.3,p.backBase.h); add(p.backBase.r,p.backBase.h2??p.backBase.h); add(p.backBase.r,0); }   // h2: losa inclinada hasta el muro
     else add(rB+0.3,0);
     p.profile=prof;
     // la oriental alta tiene un túnel: en ese tramo la grada empieza más arriba

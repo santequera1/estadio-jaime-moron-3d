@@ -9,7 +9,7 @@ export function crearFachadaSur({MED, MT, pon, caja, std, sweep, ovalF, arcF, sa
   const S=MED.fachada_sur; if(!S) return;
   const L=MED.ovalo.media_recta, R=67.25;   // cara de afuera del muro del anillo (en entorno.js, R=67 más el grueso)
   // bloque partido beige, en hiladas de 40 x 20 cm (la textura mide 3.2 m: por eso la escala 3.2)
-  const mBloque=std({map:bloque()});
+  const mBloque=matBloque(std);
   const mRejilla=std({map:rejilla(),roughness:.6});
   // columna de concreto pegada a un muro curvo: th = ángulo de la normal hacia afuera
   const columna=(cx,cz,r,th,h,w=.42)=>pon(MT.concreto,caja(.22,h,w,cx+Math.cos(th)*(r+.11),h/2,cz+Math.sin(th)*(r+.11),-th));
@@ -56,6 +56,8 @@ export function crearFachadaSur({MED, MT, pon, caja, std, sweep, ovalF, arcF, sa
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.computeVertexNormals(); pon(MT.pasto,g); }
 }
 
+// un solo material para todo el bloque beige (fachada sur y espalda de la norte): así va en una sola malla
+let _bloque=null; export const matBloque=std=>_bloque||(_bloque=std({map:bloque()}));
 const textura=c=>{ const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; return t; };
 // rejilla amarilla en cuadrícula sobre fondo oscuro: una celda que se repite (cada celda mide lo que diga "celda")
 function rejilla(){ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d');

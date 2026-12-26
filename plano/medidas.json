@@ -188,7 +188,15 @@
    -37
   ],
   "altura_frente": 6,
-  "altura_atras": 10.7
+  "altura_atras": 10.7,
+  "espalda": {
+   "nota": "por fuera la gradería vuela: parapeto gris arriba (de la baranda hasta 'parapeto'), losa inclinada con vigas y, más adentro, un muro de bloque [radio, alto] con columnas y franjas grises. Estimado con capturas de Street View de 2021, 2022 y 2025, +-1 m",
+   "parapeto": 9.6,
+   "muro": [70.6, 7.0],
+   "columnas": 6,
+   "bandas": [2.6, 4.9],
+   "talud": [1.0, 3.5]
+  }
  },
  "sur_alta": {
   "centro": [

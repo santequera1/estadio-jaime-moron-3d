@@ -9,6 +9,7 @@ import { crearRejas } from './rejas.js';
 import { crearAccesoNorte } from './acceso-norte.js';
 import { crearCostillas } from './costillas.js';
 import { crearFachadaSur } from './fachada-sur.js';
+import { crearEspaldaNorte } from './espalda-norte.js';
 
 const TAU = Math.PI*2, DEG = Math.PI/180;
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -207,6 +208,8 @@ export function crearEntorno(ctx){
     const zN=-(L+R+.2);
     pon(MT.concreto,caja(4.2,6.6,.5,-7.1,3.3,zN)); pon(MT.concreto,caja(4.2,6.6,.5,7.1,3.3,zN)); pon(MT.concreto,caja(10.2,1.9,.6,0,5.65,zN)); pon(MT.tope,caja(17,.35,3.2,0,6.75,zN));
     crearAccesoNorte({MED,MT,pon,caja,prisma,std,zN,basico});
+    // puente sobre el portón, de la norte alta al edificio: franja amarilla al frente y baranda amarilla a los dos lados
+    pon(MT.amarillo,caja(11.6,.75,.14,1.6,6.55,zN-1.67)); for(const dz of [-1.5,1.5]) baranda([[-4.2,6.93,zN+dz],[7.3,6.93,zN+dz]],1);
     pon(MT.verde,caja(10.5,.05,17,-.3,.03,zN+9)); pon(MT.concreto,caja(.35,4.6,5,-6.6,2.3,zN+2.5)); pon(MT.concreto,caja(.35,4.6,5,5.7,2.3,zN+2.5));
     // túnel oriental
     pon(MT.negro,caja(.4,4.6,7,66.2,2.3,-.5)); pon(MT.amarillo,caja(.12,3,3.6,65.9,1.5,-.5)); { const T=MED.oriental_alta.tunel, xa=MED.oriental_alta.x_frente, zc=(T.z[0]+T.z[1])/2, w=T.z[1]-T.z[0]; pon(MT.verde,caja(T.fondo+5,.1,w,xa+T.fondo/2-2.3,h+.03,zc)); pon(MT.negro,caja(.2,3,w,xa+T.fondo+.1,h+1.1,zc)); } pon(MT.tope,caja(5.2,.45,7,64.4,h-.22,-.5)); pon(MT.verde,caja(14,.05,5.2,59,.03,-.5));
@@ -306,6 +309,7 @@ export function crearEntorno(ctx){
   const enAv=(x,d)=>{ const a=Math.atan((zAv(x+5)-zAv(x-5))/10); return [x-d*Math.sin(a), zAv(x)+d*Math.cos(a), a]; };
   const rejas=crearRejas({world,MED,MT,pon,caja,std,enAv,basico,liviano});
   crearFachadaSur({MED,MT,pon,caja,std,sweep,ovalF,arcF,sampleS,accesos:ctx.accesos,enAv});
+  crearEspaldaNorte({MED,MT,pon,caja,std,sweep,arcF});
   for(const [x0,x1] of [[80,122],[150,196]]){ const [ax,az,a]=enAv((x0+x1)/2,0), l=(x1-x0)*1.08; pon(MT.blanco,caja(l,.35,5.6,ax,4.4,az,-a)); pon(MT.vidrio,caja(l-2,2.4,3.4,ax,2.3,az,-a)); pon(MT.claro,caja(l,1,4,ax,.5,az,-a)); }
   const poste=(x,z,h,ang,brazo=2.2)=>{ pon(MT.metal,new THREE.CylinderGeometry(.07,.13,h,6).translate(x,h/2,z)); const c=Math.cos(ang),s2=Math.sin(ang); pon(MT.metal,caja(brazo,.08,.08,x+c*brazo/2,h,z+s2*brazo/2,-ang)); pon(MT.blanco,caja(.7,.12,.28,x+c*brazo,h-.03,z+s2*brazo,-ang)); luces.push(x+c*brazo,h-.2,z+s2*brazo); };
   for(let x=-220;x<=410;x+=28) for(const d of [-18,18]){ const [px,pz,a]=enAv(x+(d>0?14:0),d); poste(px,pz,9.5,a-Math.sign(d)*Math.PI/2); }
