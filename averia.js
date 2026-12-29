@@ -61,7 +61,9 @@ export function crearAveria({bus, grupo, largo, noche, basico=false, liviano=fal
     k.esta.opacity=k.bum0&&t%.8<.42?1:0; k.letrero.map.offset.y=t%3.2<1.6?.5:0;
     bus.position.y=p0.y+y; bus.quaternion.copy(q0).multiply(q.setFromEuler(e.set(rol,0,cab)));
     k.humo.anima(dt,1-.86*luz.emissiveIntensity); k.candela.anima(dt,1); }
-  return { bus, romper, anima, rota:()=>!!k?.bum0 };
+  // lo deja como nuevo: sin humo, sin conos y derecho
+  function arreglar(){ t=-1; if(!k) return; k.bum=k.bum0=false; k.rota.visible=k.suelo.visible=false; k.humo.limpia(); k.candela.limpia(); bus.position.copy(p0); bus.quaternion.copy(q0); }
+  return { bus, romper, arreglar, anima, rota:()=>!!k?.bum0 };
 }
 const F2=Math.PI/2;
 function lienzo(w,h,f){ const c=document.createElement('canvas'); c.width=w; c.height=h; f(c.getContext('2d')); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t; }
@@ -72,7 +74,7 @@ function nube(n,map,mezcla,niebla){ const P=new Float32Array(n*3), C=new Float32
   m.onBeforeCompile=s=>{ s.vertexShader='attribute vec2 tam; varying float vGiro;\n'+s.vertexShader.replace('gl_PointSize = size;','vGiro=tam.y; gl_PointSize = size*tam.x*projectionMatrix[1][1];');
     s.fragmentShader='varying float vGiro;\n'+s.fragmentShader.replace('#include <map_particle_fragment>','vec2 gp=gl_PointCoord-.5; gp=vec2(gp.x*cos(vGiro)-gp.y*sin(vGiro),gp.x*sin(vGiro)+gp.y*cos(vGiro)); if(dot(gp,gp)>.25) discard; diffuseColor*=texture2D(map,gp+.5);'); };
   const puntos=new THREE.Points(g,m); puntos.frustumCulled=false; puntos.raycast=()=>{}; puntos.renderOrder=niebla?5:6;
-  return { puntos, echa(p,v,vida,t0,t1,c,a,g=0,freno=.6){ const o=b[sig]; sig=(sig+1)%n; Object.assign(o,{p:[...p],V:[...v],v:0,vida,t0,t1,c,a,g,freno,gi:Math.random()*6.3,dg:Math.random()*.8-.4}); },
+  return { puntos, limpia(){ for(const o of b) o.v=1e3; }, echa(p,v,vida,t0,t1,c,a,g=0,freno=.6){ const o=b[sig]; sig=(sig+1)%n; Object.assign(o,{p:[...p],V:[...v],v:0,vida,t0,t1,c,a,g,freno,gi:Math.random()*6.3,dg:Math.random()*.8-.4}); },
     anima(dt,luz){ for(let i=0;i<n;i++){ const o=b[i]; o.v+=dt; const f=o.v/o.vida; if(f>=1){ C[i*4+3]=0; T[i*2]=0; continue; } const r=Math.exp(-o.freno*dt); o.V[0]=o.V[0]*r-.28*dt; o.V[1]=o.V[1]*(o.g<0?1:r)+(o.g+(o.g<0?0:.75))*dt; o.V[2]*=r;
         for(let j=0;j<3;j++) P[i*3+j]=o.p[j]+=o.V[j]*dt; if(o.p[1]<.06){ P[i*3+1]=o.p[1]=.06; o.V[1]*=-.35; }
         const s=1-(1-f)*(1-f); T[i*2]=o.t0+(o.t1-o.t0)*s; T[i*2+1]=o.gi+o.dg*o.v; for(let j=0;j<3;j++) C[i*4+j]=o.c[j]*luz; C[i*4+3]=o.a*Math.min(1,f*12)*Math.pow(1-f,1.3); }

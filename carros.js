@@ -157,7 +157,7 @@ function forma(tipo,fino,taxi){
 
 /* lista: { x, y, z, a (giro), color, marcha (en la calle: de noche con luces), via (carril por el que circula, en metros del eje de la avenida; 0 si está quieto) }.
    Devuelve anima(dt, cámara), que se llama en cada cuadro */
-export function crearCarros({world, lista:todos, noche, enAv, trafico, aniso=8, liviano=false, basico=false}){
+export function crearCarros({world, lista:todos, noche, enAv, trafico, semaforo, aniso=8, liviano=false, basico=false}){
   const tx=pintar(basico?.5:1).map((c,i)=>{ const t=new THREE.CanvasTexture(c); if(i!==1) t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=basico?4:aniso; return t; });
   const mat=new THREE.MeshStandardMaterial({map:tx[0],roughnessMap:tx[1],metalnessMap:tx[1],roughness:1,metalness:1,emissiveMap:tx[2],emissive:'#ffffff',emissiveIntensity:0}); noche.push([mat,1.5]);
   // el color de cada carro solo tiñe la lata, no vidrios ni luces; a los que van por la calle se les suma 2 al color para saber que llevan luces
@@ -192,22 +192,28 @@ export function crearCarros({world, lista:todos, noche, enAv, trafico, aniso=8, 
     for(const d of [...new Set(fuente.map(c=>c.via))]){ let P=[]; for(let x=F.de;x<=F.a;x+=4){ const [px,pz]=enAv(x,d); P.push([px,pz]); }
       for(let v=0;v<3;v++) P=P.map((q,i)=>{ const A=P[Math.max(0,i-1)], B=P[Math.min(P.length-1,i+1)]; return i&&i<P.length-1?[(A[0]+2*q[0]+B[0])/4,(A[1]+2*q[1]+B[1])/4]:q; });   // sin quiebres
       if(d<0) P.reverse(); const S=[0]; for(let i=1;i<P.length;i++) S.push(S[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
-      const largo=S.at(-1), n=Math.floor(largo/cada), l=fuente.filter(c=>c.via===d), vel=F.velocidad[Math.abs(d)<9?0:Math.abs(d)<13?1:2]; vias[d]={P,S,largo,paso:largo/(P.length-1)};
+      const largo=S.at(-1), n=Math.floor(largo/cada), l=fuente.filter(c=>c.via===d), vel=F.velocidad[Math.abs(d)<9?0:Math.abs(d)<13?1:2]; const via=vias[d]={P,S,largo,paso:largo/(P.length-1),d,fila:[]}; if(semaforo){ const k=(semaforo.linea[Math.sign(d)]-F.de)/4, j=d<0?P.length-1-k:k, i=Math.floor(j); via.linea=S[i]+(S[i+1]-S[i])*(j-i); }
       for(let k=0;k<n;k++){ const c=l[k%l.length], i=van.length, h=(Math.imul(i+31,1597334677)>>>0)/4294967296; col.set(c.color).addScalar(2);
-        van.push({ via:vias[d], d, vel, s0:(k+.5+(h-.5)*.5)*largo/n, fase:h*40, tipo:tipoDe(c,i+(k>=l.length?500:0)), color:col.clone(), m:new THREE.Matrix4(), s:0 }); } }
+        van.push({ via:vias[d], d, vel, s0:(k+.5+(h-.5)*.5)*largo/n, fase:h*40, tipo:tipoDe(c,i+(k>=l.length?500:0)), color:col.clone(), m:new THREE.Matrix4(), s:0, v:vel, u:0 }); const o=van.at(-1); o.s=(o.s0+largo)%largo; o.media=(TIPOS[o.tipo]||TIPOS.compacto).L/2; o.turno=vias[d].fila.push(o); } }
     const tope={}; for(const o of van) tope[o.tipo]=(tope[o.tipo]||0)+1;
     const hacer=(k,f)=>{ const im=new THREE.InstancedMesh(malla(k,f),mat,tope[k]); im.setColorAt(0,col); im.count=0; im.visible=false; im.frustumCulled=false; im.receiveShadow=true; im.raycast=()=>{}; g.add(im); return im; };
     const mov={}; for(const k in tope) mov[k]=[hacer(k,0),hacer(k,basico||liviano?1:2)];
     const piso=new THREE.InstancedMesh(plano,matS,van.length); piso.frustumCulled=false; piso.raycast=()=>{}; g.add(piso); telas.push(piso);
     const fr=new THREE.Frustum(), bola=new THREE.Sphere(new THREE.Vector3(),6), pos=new THREE.Vector3(), tam=new THREE.Vector3(); let t=0;
-    anda=(dt,cam)=>{ t+=dt; cam.updateMatrixWorld(); fr.setFromProjectionMatrix(M4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)); for(const k in mov) mov[k][0].count=mov[k][1].count=0; piso.count=0;
-      for(const o of van){ const {P,S,largo,paso}=o.via, s=o.s=(o.s0+o.vel*t+2*Math.sin(t*.25+o.fase))%largo;
+    // cada uno sigue al de adelante, frena con el semáforo y con la moto que se le atraviese
+    const maneja=(o,dt,motos)=>{ const f=o.via.fila, a=f[o.turno%f.length], w=o.vel*(1+.04*Math.sin(t*.25+o.fase)), sg=Math.sign(o.d); let g=1e9, va=0; const mira=(d,v)=>{ if(d<g){ g=d; va=v; } };
+      if(a!==o) mira(((a.s-o.s+o.via.largo)%o.via.largo)-a.media-o.media,a.v); if(semaforo&&o.via.linea-o.s<120&&o.via.linea>o.s){ const x=semaforo.falta(o,o.u,sg,o.v,o.media+5.2); if(x<120) mira(x+2.2,0); }
+      for(const p of motos) if(p.s===sg&&Math.abs(p.d-o.d)<1.38){ const x=(p.x-o.u)*sg; if(x>1&&x<60) mira(x-o.media-1.05,p.v); }
+      const s=2.2+Math.max(0,o.v*1.05+o.v*(o.v-va)/4.2); let ac=1.8*(1-(o.v/w)**4-(s/Math.max(.3,g))**2); ac=Math.max(-7,ac); o.v=Math.max(0,o.v+ac*dt); if(g<.8) o.v=Math.min(o.v,va); return o.v*dt; };
+    anda=(dt,cam,motos=[])=>{ t+=dt; cam.updateMatrixWorld(); fr.setFromProjectionMatrix(M4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)); for(const k in mov) mov[k][0].count=mov[k][1].count=0; piso.count=0;
+      for(const o of van) o.av=maneja(o,dt,motos);
+      for(const o of van){ const {P,S,largo,paso}=o.via, s=o.s=(o.s+o.av)%largo;
         let i=Math.min(P.length-2,Math.floor(s/paso)); while(i>0&&S[i]>s) i--; while(i<P.length-2&&S[i+1]<=s) i++;
-        const f=(s-S[i])/(S[i+1]-S[i]), A=P[i], B=P[i+1], Z=P[Math.max(0,i-1)], W=P[Math.min(P.length-1,i+2)], e=Math.max(.01,Math.min(1,s/15,(largo-s)/15));
+        const f=(s-S[i])/(S[i+1]-S[i]); o.u=F.de+(o.d<0?P.length-1-i-f:i+f)*4; const A=P[i], B=P[i+1], Z=P[Math.max(0,i-1)], W=P[Math.min(P.length-1,i+2)], e=Math.max(.01,Math.min(1,s/15,(largo-s)/15));
         pos.set(A[0]+(B[0]-A[0])*f,0,A[1]+(B[1]-A[1])*f); const ux=(B[0]-Z[0])*(1-f)+(W[0]-A[0])*f, uz=(B[1]-Z[1])*(1-f)+(W[1]-A[1])*f; o.m.compose(pos,Q.setFromAxisAngle(eje,Math.atan2(-uz,ux)),tam.set(e,e,e));
         bola.center.copy(pos); if(!fr.intersectsSphere(bola)) continue;
         const im=mov[o.tipo][pos.distanceToSquared(cam.position)<radio*radio?1:0], j=im.count++; im.setMatrixAt(j,o.m); im.setColorAt(j,o.color); piso.setMatrixAt(piso.count++,mancha(o.m,o.tipo)); }
       for(const k in mov) for(const im of mov[k]){ im.visible=im.count>0; if(im.visible) im.instanceMatrix.needsUpdate=im.instanceColor.needsUpdate=true; } piso.visible=piso.count>0; piso.instanceMatrix.needsUpdate=true; };
   }
-  return { grupo:g, anima:(dt,cam)=>{ cerca(cam); anda(dt,cam); }, lista:carros, van, telas };
+  return { grupo:g, anima:(dt,cam,motos)=>{ cerca(cam); anda(dt,cam,motos); }, lista:carros, van, telas };
 }
