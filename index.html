@@ -1179,6 +1179,7 @@ const LUGARES={
     const b=busVisto??=l[0], anda=b.userData.anda, d=new THREE.Vector3(1,0,anda?.12:.5).applyQuaternion(b.quaternion); busAntes.copy(b.position); busCentro=b.position.clone().setY(1.6);
     return encuadre(busCentro, d.x, d.z, 8.5, anda?10:6.6, anda?.42:.16, [6,70,1.5], 3); } }   // el que anda se mira desde más alto: la cámara va con él y así pasa por encima de los árboles
 };
+LUGARES.estacion={ nombre:'Estación Villa Olímpica', obj:()=>scene.getObjectByName('estacion'), vista:()=>{ const c=entorno.estacion.entrada.clone().setY(2.2); return encuadre(c, -.75, 1, 17, 13, .24, [5,90,1.5], 2, 26); } };
 let busVisto=null, busCentro=null; const busAntes=new THREE.Vector3(), _paso=new THREE.Vector3();
 // la cámara acompaña al bus que se está mirando, también mientras vuela hacia él; al terminar el recorrido se vuelve a la vista aérea
 function sigueBus(){

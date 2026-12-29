@@ -13,6 +13,7 @@ import { crearFachadaSur } from './fachada-sur.js';
 import { crearEspaldaNorte } from './espalda-norte.js';
 import { crearFachadaOriental } from './fachada-oriental.js';
 import { crearTranscaribe } from './transcaribe.js';
+import { crearEstacion, crearSeparadores } from './estacion.js';
 
 const TAU = Math.PI*2, DEG = Math.PI/180;
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -169,9 +170,10 @@ export function crearEntorno(ctx){
     const par=(d,x0=-230,x1=410)=>{ const p=[]; for(let x=x0;x<=x1;x+=10){ const a=Math.atan((zAv(x+5)-zAv(x-5))/10); p.push([zAv(x)+d*Math.cos(a),x-d*Math.sin(a)]); } return p; };
     trazo([[-133,-230],[-133,410]],16,'#968f83'); trazo([[-133,-230],[-133,410]],8.6,'#545454'); trazo([[-133,-230],[-133,410]],.14,'#c9a22c',[3,5]);
     trazo([[-300,-142],[84,-142]],17,'#8d7468'); trazo([[-300,-142],[84,-142]],9,'#525254'); trazo([[-300,-142],[78,-142]],.14,'#d8d4c8',[3,5]);
-    trazo(par(0),46,'#8b6a5e'); trazo(par(0),33,'#5b5a59'); trazo(par(0),8.4,'#66645f');
-    for(const d of [-4.3,4.3]) trazo(par(d),.45,'#c9a22c'); for(const d of [-16.2,16.2]) trazo(par(d),.18,'#d8d4c8'); for(const d of [-12.2,-8.3,8.3,12.2]) trazo(par(d),.15,'#d8d4c8',[3,6]);
-    trazo(par(0),.2,'#d8d4c8',[4,5]);
+    trazo(par(0),46,'#8b6a5e'); trazo(par(0),33,'#5b5a59'); trazo(par(0),12.6,'#8d8980');   // al centro, el corredor de Transcaribe en losas de concreto
+    for(let x=-230;x<410;x+=5){ const [p,q]=[-6.2,6.2].map(d=>par(d,x,x)[0]); trazo([p,q],.13,'rgba(66,60,52,.4)'); }
+    for(const d of [-6.05,6.05]) trazo(par(d),.22,'#c9a22c'); for(const d of [-16.2,16.2]) trazo(par(d),.18,'#d8d4c8'); for(const d of [-13,-9.75,9.75,13]) trazo(par(d),.15,'#d8d4c8',[3,6]);
+    for(const d of [-.16,.16]) trazo(par(d),.14,'#c9a22c');
     for(const x0 of [62,212]) for(let i=0;i<12;i++){ const d=-16+i*2.9; const p=par(d,x0,x0+10); trazo([p[0],p[1]].map(([z,x],k)=>k?[lerp(p[0][0],z,.45),lerp(p[0][1],x,.45)]:[z,x]),.9,'#cfccc2'); }
     // manchas, parches y desgaste
     for(let i=0;i<900;i++){ const x=rnd()*PX,y=rnd()*PX,r=(1+rnd()*7)*s; const gr=g.createRadialGradient(x,y,0,x,y,r); const t=rnd()<.6?'40,36,30':'205,196,176'; gr.addColorStop(0,`rgba(${t},${.05+rnd()*.13})`); gr.addColorStop(1,`rgba(${t},0)`); g.fillStyle=gr; g.fillRect(x-r,y-r,2*r,2*r); }
@@ -289,7 +291,7 @@ export function crearEntorno(ctx){
   crearFachadaSur({MED,MT,pon,caja,std,sweep,ovalF,arcF,sampleS,accesos:ctx.accesos,enAv});
   crearEspaldaNorte({MED,MT,pon,caja,std,sweep,arcF});
   crearFachadaOriental({MED,MT,pon,caja,std,baranda});
-  const ESTACIONES=[[80,122],[150,196]]; for(const [x0,x1] of ESTACIONES){ const [ax,az,a]=enAv((x0+x1)/2,0), l=(x1-x0)*1.08; pon(MT.blanco,caja(l,.35,5.6,ax,4.4,az,-a)); pon(MT.vidrio,caja(l-2,2.4,3.4,ax,2.3,az,-a)); pon(MT.claro,caja(l,1,4,ax,.5,az,-a)); }
+  const ESTACIONES=MED.estacion?.modulos??[[80,122],[150,196]]; const estacion=crearEstacion({world,MED,enAv,noche,modulos:ESTACIONES,basico}); if(!estacion) for(const [x0,x1] of ESTACIONES){ const [ax,az,a]=enAv((x0+x1)/2,0), l=(x1-x0)*1.08; pon(MT.blanco,caja(l,.35,5.6,ax,4.4,az,-a)); pon(MT.vidrio,caja(l-2,2.4,3.4,ax,2.3,az,-a)); pon(MT.claro,caja(l,1,4,ax,.5,az,-a)); }
   const poste=(x,z,h,ang,brazo=2.2)=>{ pon(MT.metal,new THREE.CylinderGeometry(.07,.13,h,6).translate(x,h/2,z)); const c=Math.cos(ang),s2=Math.sin(ang); pon(MT.metal,caja(brazo,.08,.08,x+c*brazo/2,h,z+s2*brazo/2,-ang)); pon(MT.blanco,caja(.7,.12,.28,x+c*brazo,h-.03,z+s2*brazo,-ang)); luces.push(x+c*brazo,h-.2,z+s2*brazo); };
   for(let x=-220;x<=410;x+=28) for(const d of [-18,18]){ const [px,pz,a]=enAv(x+(d>0?14:0),d); poste(px,pz,9.5,a-Math.sign(d)*Math.PI/2); }
   const DC=MED.dollarcity; for(let x=-220;x<=410;x+=32) poste(DC&&Math.abs(x-DC.x)<DC.ancho/2?DC.x-DC.ancho/2-1:x,-139,8,Math.PI/2); for(let z=-280;z<50;z+=34) poste(-135.5,z,8,Math.PI);
@@ -320,7 +322,7 @@ export function crearEntorno(ctx){
   for(let a=150;a<262;a+=7){ const r=77+rnd()*3, H=4+rnd()*3.5; cerca.push([TOROS.x+Math.cos(a*DEG)*r,TOROS.z+Math.sin(a*DEG)*r,H,H*1.2]); }
   const libreT=(x,z)=>Math.hypot(x-TOROS.x,z-TOROS.z)>80&&Math.hypot(x-352,z-138)>88&&dAv(x,z)<-28;
   bosque(20,235,205,415,130,10,libreT); bosque(-126,-70,186,235,10,8); bosque(-118,58,338,362,34,9); bosque(30,62,205,330,22,9,libreT);
-  for(let x=-215;x<405;x+=9) if(rnd()<.62&&!(x>68&&x<205)){ const [px,pz]=enAv(x,5.8*(rnd()<.5?-1:1)); const H=4+rnd()*3; cerca.push([px,pz,H,H]); }
+  for(let x=-215;x<405;x+=9) if(rnd()<.62&&!(x>68&&x<205)){ rnd(); const [px,pz]=enAv(x,-20.4); const H=(4+rnd()*3)*.24; cerca.push([px,pz,H,H*1.35]); }   // arbustos bajos junto a la reja: en el corredor de los buses no hay árboles
 
   /* ============================ barrio ============================ */
   const casas=[], techosA=[], techosP=[], edif=[], ptsCasa=[];
@@ -350,6 +352,7 @@ export function crearEntorno(ctx){
     const P={ setMatrixAt:(_,m)=>P.im.setMatrixAt(P.j,m), setColorAt:(_,c)=>P.im.setColorAt(P.j,c) };
     lista.forEach((d,i)=>{ const s=sec(d); P.im=ims[s]; P.j=k[s]++; fn(P,d,i); });
   };
+  crearSeparadores({MED,enAv,inst,matriz,cuat,basico});
   const uy=V(0,1,0), cajaB=new THREE.BoxGeometry(1,1,1).translate(0,.5,0);
   const muros=['#e9e5dc','#ddd6c8','#cfc8ba','#c9b9a0','#b98a6c','#a9705a','#d8d2c6','#bfc4c2','#c4b28a','#e6e2da','#d9cbb4','#9fb0ae'], zinc=['#8f8e8a','#a5a39d','#76736d','#9b8c7f','#8a5c48','#7b6a5e','#b8b5ae','#6f6d6a'], placa=['#a9a59b','#bcb8ad','#8f8b82','#cfcbc0','#9a8f80'];
   // lote del Dollarcity: lo que cae encima se encoge y se entierra en vez de borrarse, para no cambiar el azar del resto del barrio
@@ -394,7 +397,7 @@ export function crearEntorno(ctx){
     est(-101,-67,-93.6,.45); est(-101,-67,-98.6,.35); est(-98,-45,-109.5,.5); est(-98,-45,-114.6,.4); est(-98,-37,-123.6,.35); for(let x=-128;x<-80;x+=2.6) if(rnd()<.35) L.push([x+1.3,-111.2,Math.PI/2]);
     for(let i=0;i<5;i++) L.push([-102-i*3.1,30.5,Math.PI/2]); for(let i=0;i<8;i++) L.push([-80-(7-i)*1.15,56+i*2.9,.15]);
     for(let i=0;i<9;i++) if(rnd()<.8) L.push([-115+i*2.5+1,54+i*1.9,.6]);
-    for(const d of [-14.2,-10.2,-6.4,6.4,10.2,14.2]) for(let x=-215;x<405;x+=10+rnd()*38){ const [px,pz,a]=enAv(x,d); L.push([px,pz,-a+(d<0?Math.PI:0)]); }   // por la derecha
+    for(const d of [-14.6,-11.4,-8.1,8.1,11.4,14.6]) for(let x=-215;x<405;x+=10+rnd()*38){ const [px,pz,a]=enAv(x,d); L.push([px,pz,-a+(d<0?Math.PI:0)]); }   // por la derecha
     for(let x=-215;x<405;x+=14+rnd()*50) L.push([x,-133+(rnd()<.5?2.1:-2.1),rnd()<.5?0:Math.PI]); for(let z=-280;z<40;z+=16+rnd()*40) L.push([-142+(rnd()<.5?2.2:-2.2),z,Math.PI/2]);
     inst(cg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.25}),L,(im,[x,z,a],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,0,z),cuat.setFromAxisAngle(uy,a),V(1,1,1))); im.setColorAt(i,col.set(paint[(rnd()*paint.length)|0])); });
     const dc=crearDollarcity({world,MED,noche,basico}); if(dc) inst(cg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.25}),dc.carros,(im,[x,z,a],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,.07,z),cuat.setFromAxisAngle(uy,a),V(1,1,1))); im.setColorAt(i,col.set(['#c4c7c9','#eceded','#e8e8e6'][i])); });
@@ -412,7 +415,7 @@ export function crearEntorno(ctx){
 
   // las vías siguen más allá del suelo pintado
   { const cinta=(x0,x1,d0,d1,y,c,f=zAv)=>{ const pos=[]; for(let x=x0;x<x1;x+=20){ const e=Math.min(x+20,x1), z=q=>f(q); pos.push(...quad([x,y,z(x)+d1],[e,y,z(e)+d1],[e,y,z(e)+d0],[x,y,z(x)+d0])); } const m=new THREE.Mesh(deTriangulos(pos),std({color:c,side:THREE.DoubleSide})); m.receiveShadow=true; world.add(m); };
-    for(const [a,b] of [[-880,-230],[410,1090]]){ cinta(a,b,-25,25,-.2,'#7d665b'); cinta(a,b,-17.8,17.8,-.12,'#555453'); cinta(a,b,-4.6,-4.2,-.05,'#c9a22c'); cinta(a,b,4.2,4.6,-.05,'#c9a22c'); cinta(a,b,-4.3,4.3,-.12,'#545454',()=>-133); } }
+    for(const [a,b] of [[-880,-230],[410,1090]]){ cinta(a,b,-25,25,-.2,'#7d665b'); cinta(a,b,-17.8,17.8,-.12,'#555453'); cinta(a,b,-6.2,6.2,-.08,'#827e75'); cinta(a,b,-6.2,-5.9,-.05,'#c9a22c'); cinta(a,b,5.9,6.2,-.05,'#c9a22c'); cinta(a,b,-4.3,4.3,-.12,'#545454',()=>-133); } }
 
   /* barrio lejano: cajas y copas mínimas que se pierden en la bruma */
   { const C=[], A=[]; for(let i=0;i<17000;i++){ const a=rnd()*TAU, d=590+Math.pow(rnd(),1.5)*1350, x=cx+Math.cos(a)*d, z=Math.sin(a)*d; if(z<-1250||cercaDe(x,z)||Math.abs(dAv(x,z))<24) continue; (i%5<3?C:A).push([Math.round(x/11)*11+rnd()*2,Math.round(z/15)*15+rnd()*3]); }
@@ -429,5 +432,5 @@ export function crearEntorno(ctx){
   for(let i=0;i<luces.length/3;i++) charco.setMatrixAt(i,matriz.compose(V(luces[i*3],.06,luces[i*3+2]),cuat.identity(),V(40,1,40))); charco.frustumCulled=false; world.add(charco);
   function tG2(){ const [c,g]=lienzo(128), q=g.createRadialGradient(64,64,0,64,64,64); q.addColorStop(0,'rgba(255,255,255,.5)'); q.addColorStop(.25,'rgba(255,255,255,.26)'); q.addColorStop(.55,'rgba(255,255,255,.07)'); q.addColorStop(.8,'rgba(255,255,255,.012)'); q.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=q; g.fillRect(0,0,128,128); return tex(c,false); }
   const halos=[brillo(luces,'#ffd9a0',7),brillo(ptsCasa,'#ffbf73',2.6),brillo(plaza.blancas,'#f4f6ff',6),brillo(plaza.calidas,'#ffa040',4.5)];
-  return { hora(P){ halos.forEach(o=>{ o.material.opacity=P.city; o.visible=P.city>0; }); charco.material.opacity=P.city>.9?.6:P.city*.25; charco.visible=P.city>0; }, telas:[...(rejas?rejas.telas:[]),...plaza.telas,...(transcaribe?transcaribe.telas:[])], transcaribe, eventos:plaza.eventos, plaza, arboles:cerca.length+barrio.length, casas:casas.length };
+  return { hora(P){ halos.forEach(o=>{ o.material.opacity=P.city; o.visible=P.city>0; }); charco.material.opacity=P.city>.9?.6:P.city*.25; charco.visible=P.city>0; }, telas:[...(rejas?rejas.telas:[]),...plaza.telas,...(transcaribe?transcaribe.telas:[]),...(estacion?estacion.telas:[])], estacion, transcaribe, eventos:plaza.eventos, plaza, arboles:cerca.length+barrio.length, casas:casas.length };
 }
