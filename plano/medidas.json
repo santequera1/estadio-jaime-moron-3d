@@ -280,7 +280,8 @@
    "pasarela": [[54, -15.2], [72.5, -21]],
    "casita": [47, -48, 45]
   },
-  "eventos": { "nota": "ruedo libre de 20 m de radio. En la foto cenital la tarima está del lado del estadio (ángulo 180), mide unos 16 x 12 m y su centro queda a 14 m del centro", "tarima_angulo": 180, "tarima_fondo": 12.4, "tarima": [16, 9.6], "tarima_alto": 1.5, "techo_alto": 10.4, "pantalla": [12.8, 7.2], "puestos_nota": "[ángulo desde el frente de la tarima, radio, altura]", "puestos": [[0, 9, 0], [14, 28, 3], [-24, 31, 4], [6, 41, 7], [-38, 49, 9.2]], "radio_libre": 20 }
+  "eventos": { "nota": "ruedo libre de 20 m de radio. En la foto cenital la tarima está del lado del estadio (ángulo 180), mide unos 16 x 12 m y su centro queda a 14 m del centro", "tarima_angulo": 180, "tarima_fondo": 12.4, "tarima": [16, 9.6], "tarima_alto": 1.5, "techo_alto": 10.4, "pantalla": [12.8, 7.2], "puestos_nota": "[ángulo desde el frente de la tarima, radio, altura]", "puestos": [[0, 9, 0], [14, 28, 3], [-24, 31, 4], [6, 41, 7], [-38, 49, 9.2]], "radio_libre": 20,
+   "pollito": { "alto": 2.3, "x": -3.9, "borde": 2.3, "giro": 0.24, "nota": "el Pollito del video, parado en la tarima: x hacia la derecha del público, borde: metros desde el filo de adelante, giro en radianes" } }
  },
  "acceso_norte": {
   "nota": "alturas y vanos estimados con una captura de Street View; faltan fotos de frente. niveles = piso de la rejilla, techo de la rejilla, piso de la persiana, techo de la persiana",

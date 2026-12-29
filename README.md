@@ -62,6 +62,7 @@ Luego abre http://127.0.0.1:5173. No hay nada que compilar: los archivos se sirv
 - `inflable.js`: la botella inflable de la terraza entre la oriental y la norte.
 - `dollarcity.js`: el Dollarcity que queda frente a la tribuna norte, cruzando la calle.
 - `transcaribe.js`: los buses de Transcaribe de la avenida: uno parado y los que andan por el carril central, padrones de 12 m y articulados de 18 m. Cuántos son, por dónde van y a qué velocidad se cambia en `medidas.json`.
+- `averia.js`: el bus parado que se daña al tocarlo: tose, explota y queda varado echando humo.
 - `carros.js`: los carros de las calles y los parqueaderos (sedán, compacto, camioneta, pickup y taxi); de cerca se ven detallados y de lejos usan una versión liviana. Los de la avenida circulan: velocidad y distancia entre ellos se cambian en `medidas.json`, bloque `trafico`.
 - `estacion.js`: la estación Villa Olímpica de Transcaribe y los separadores amarillos de su carril.
 - `acceso-norte.js`: los portones de la tribuna norte y el edificio de persianas amarillas que tienen al lado.
@@ -71,6 +72,7 @@ Luego abre http://127.0.0.1:5173. No hay nada que compilar: los archivos se sirv
 - `fachada-oriental.js`: la espalda de la oriental alta, hacia la plaza de toros: locales bajos de techo plano, techos azules en los extremos y dos entradas con marquesina (la del medio con escalinata).
 - `plaza-toros.js`: la plaza de toros. Se puede entrar y mirar desde la arena, la gradería o la galería.
 - `tarima.js`: la tarima de eventos dentro de la plaza, con techo, parlantes y pantalla.
+- `pollito.js`: el Pollito del video, parado en la tarima. Su altura y su sitio se cambian en `medidas.json`, bloque `pollito`.
 - `pantalla.js`: reproduce videos en esa pantalla, de un archivo o de un enlace (YouTube, Vimeo, Google Drive, un `.mp4` directo o un canal en vivo de Kick o Twitch). El archivo que elige un visitante no se sube: se abre solo en su navegador.
 - `videos/lista.json`: los videos que aparecen para todo el mundo. Cada uno es `{"titulo":"…","enlace":"https://…"}`; el enlace también puede ser un archivo de la misma carpeta, como `videos/feria.mp4`.
 - `rejas.js`: la reja baja (norte y occidental) y la reja curva de la calle, con sus portones y bolardos. El recorrido está en `medidas.json`.

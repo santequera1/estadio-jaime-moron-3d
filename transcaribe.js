@@ -3,6 +3,7 @@
 // Local del bus: +X el frente, +Z el costado derecho (el de las puertas del andén; las de estación van a la izquierda), a ras de piso. El dibujo va en centímetros.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { crearAveria } from './averia.js';
 
 const NARANJA='#ea5c1c', BLANCO='#f1f0ec', NEGRO='#101214';
 const ejes=L=>[L/2-2.7, -L/2+3.35];   // eje delantero y trasero
@@ -237,5 +238,7 @@ export function crearTranscaribe({world, MED, enAv, noche, estaciones=[], aniso=
       const pv=GIRO-4.05, r=4.05, gx=x+pv*Math.cos(ry), gz=z-pv*Math.sin(ry), [ex,ez]=pon(o,u.x+u.s*(pv-r)*Math.cos(enAv(u.x,0)[2])), rel=Math.atan2(-(gz-ez),gx-ex)-ry;
       u.cola.rotation.y=rel; u.cola.position.set(pv-r*Math.cos(rel),0,r*Math.sin(rel)); } } };
   anima(0);
-  world.add(g); return { grupo:g, anima, telas };
+  // el primero de los parados es el que se daña al tocarlo
+  const averia=B.buses.length?crearAveria({bus:g.children[0],grupo:g,largo:B.largo,noche,basico,liviano}):null;
+  world.add(g); return { grupo:g, anima:dt=>{ anima(dt); averia?.anima(dt); }, telas, averia };
 }

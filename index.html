@@ -1175,10 +1175,15 @@ const LUGARES={
   dollarcity:{ nombre:'Dollarcity', obj:()=>scene.getObjectByName('dollarcity'), vista:()=>{ const d=MED.dollarcity; return encuadre(new THREE.Vector3(d.x,1.5,d.z_fachada-d.fondo/2), 0, 1, 16, 13, camera.aspect<1?.55:.33, [18,160,1.25], d.fondo/2, 40); } },
   plaza:{ nombre:'Plaza de toros', obj:()=>scene.getObjectByName('plaza-toros'), vista:()=>{ const p=MED.plaza_de_toros; return encuadre(new THREE.Vector3(p.centro[0],5,p.centro[1]), .8, .6, p.radio*2.9, p.radio*1.5, .5, [26,230,1.42]); } },
   // hay varios buses: se mira el que se tocó, de frente y por el lado de las puertas
-  transcaribe:{ nombre:'Bus de Transcaribe', obj:()=>scene.getObjectByName('transcaribe'), vista:p=>{ const l=scene.getObjectByName('transcaribe').children; if(p) busVisto=l.reduce((a,b)=>b.position.distanceTo(p)<a.position.distanceTo(p)?b:a);
-    const b=busVisto??=l[0], anda=b.userData.anda, d=new THREE.Vector3(1,0,anda?.12:.5).applyQuaternion(b.quaternion); busAntes.copy(b.position); busCentro=b.position.clone().setY(1.6);
+  transcaribe:{ nombre:'Bus de Transcaribe', obj:()=>scene.getObjectByName('transcaribe'), vista:p=>{ const l=scene.getObjectByName('transcaribe').children.filter(o=>o.isMesh); if(p) busVisto=l.reduce((a,b)=>b.position.distanceTo(p)<a.position.distanceTo(p)?b:a);
+    const b=busVisto??=l[0], anda=b.userData.anda, d=new THREE.Vector3(1,0,anda?.12:.5).applyQuaternion(b.quaternion); busAntes.copy(b.position); busCentro=b.position.clone().setY(1.6); const sd=entorno.transcaribe.averia?.bus===b;
+    if(sd) return encuadre(busCentro.setY(2.7), ...(d.set(1,0,.32).applyQuaternion(b.quaternion),[d.x,d.z]), 8.5, 11, .07, [6,70,1.5], 3);   // el que se daña: más lejos, para que quepa el humo
     return encuadre(busCentro, d.x, d.z, 8.5, anda?10:6.6, anda?.42:.16, [6,70,1.5], 3); } }   // el que anda se mira desde más alto: la cámara va con él y así pasa por encima de los árboles
 };
+// va antes que la plaza, porque está dentro de ella: lo tocado se busca en este orden
+const _plaza=LUGARES.plaza; delete LUGARES.plaza;
+LUGARES.pollito={ nombre:'El Pollito', obj:()=>entorno?.plaza?.pollito?.grupo, vista:()=>{ const p=entorno.plaza.pollito, f=p.frente(); return encuadre(p.centro(), f.x, f.z, 2.7, 3.1, .02, [2.2,6.2,1.62], 0, 6); } };
+LUGARES.plaza=_plaza;
 LUGARES.estacion={ nombre:'Estación Villa Olímpica', obj:()=>scene.getObjectByName('estacion'), vista:()=>{ const c=entorno.estacion.entrada.clone().setY(2.2); return encuadre(c, -.75, 1, 17, 13, .24, [5,90,1.5], 2, 26); } };
 let busVisto=null, busCentro=null; const busAntes=new THREE.Vector3(), _paso=new THREE.Vector3();
 // la cámara acompaña al bus que se está mirando, también mientras vuela hacia él; al terminar el recorrido se vuelve a la vista aérea
@@ -1446,9 +1451,9 @@ function soltar(e,cancelado){
   if(dedos.size){ const r=[...dedos.values()][0]; drag.x=r.x; drag.y=r.y; return; }   // queda un dedo: sigue mirando sin saltar
   const moved=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy), cerro=drag.cerro, varios=drag.varios; drag=null;
   if(!cancelado && !varios && moved<(e.pointerType==='touch'?10:6) && !tween && !cerro){ const a=apuntar(e), id=a?.seat??null;
-    if(a?.lugar==='plaza'&&state.lugar==='plaza'&&(state.mode==='lugar'||state.mode==='dentro')){ $('tip').classList.add('hidden');
+    if(a?.lugar==='plaza'&&['plaza','pollito'].includes(state.lugar)&&(state.mode==='lugar'||state.mode==='dentro')){ $('tip').classList.add('hidden');
       if(a.obj.name==='pantalla'&&state.mode==='dentro'){ if(cine.estado().propio) cine.alternar(); else abrirCine(true); } else goPlaza(a.punto); }
-    else if(a?.lugar){ if(!(state.mode==='lugar'&&state.lugar===a.lugar&&a.lugar!=='transcaribe')){ $('tip').classList.add('hidden'); goLugar(a.lugar,a.punto); } }
+    else if(a?.lugar){ if(!(state.mode==='lugar'&&state.lugar===a.lugar&&a.lugar!=='transcaribe')){ $('tip').classList.add('hidden'); goLugar(a.lugar,a.punto); const av=entorno.transcaribe?.averia; if(a.lugar==='transcaribe'&&av&&busVisto===av.bus) av.romper(()=>toast('¡Pum! Se dañó el Transcaribe')); } }
     else if(id!=null && !(id===state.seat&&state.mode==='seat')){ $('tip').classList.add('hidden'); selectSeat(id); } }
 }
 addEventListener('pointerup',e=>soltar(e,false));

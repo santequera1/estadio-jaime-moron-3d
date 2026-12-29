@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crearTarima } from './tarima.js';
+import { crearPollito } from './pollito.js';
 
 export function crearPlazaToros({world, MED, MT, std, noche, quad, deTriangulos, uvMundo, caja, basico=false, liviano=false}){
   const D=MED.plaza_de_toros, [cx,cz]=D.centro, R=D.radio, N=D.arcos, G=Math.PI/180, paso=360/N, yG=D.piso_galeria, Ri=D.radio_galeria, yB=D.banda_desde;
@@ -132,16 +133,17 @@ export function crearPlazaToros({world, MED, MT, std, noche, quad, deTriangulos,
   /* ---- sitio para eventos: origen en el centro del ruedo, a ras de arena; el público mira hacia -Z y la tarima va en z=-fondo ---- */
   const eventos=new THREE.Group(); eventos.name='plaza-eventos'; eventos.position.y=.07; eventos.rotation.y=-(D.eventos.tarima_angulo+90)*G; grupo.add(eventos);
   const tarima=crearTarima({grupo:eventos,E:D.eventos,std,noche,caja,basico,liviano}); telas.push(...tarima.telas); eventos.updateWorldMatrix(true,true); for(const f of tarima.focos) blancas.push(...eventos.localToWorld(new THREE.Vector3(...f)).toArray());
+  const E=D.eventos, K=E.pollito, pollito=K?crearPollito({grupo:eventos,P:{...K,piso:E.tarima_alto+.08,z:-E.tarima_fondo+E.tarima[1]/2-K.borde,mundo:eventos.rotation.y},noche,basico,liviano}):null; eventos.updateWorldMatrix(true,true);
   // dónde quedan los ojos de quien se para o se sienta en el punto p (del mundo); null si ahí no se puede estar
   const sitio=p=>{ const x=p.x-cx, z=p.z-cz, r=Math.hypot(x,z), a=Math.atan2(z,x)/G, en=(r,y)=>{ const q=P(a,r,y); return new THREE.Vector3(q[0]+cx,q[1],q[2]+cz); };
-    const l=eventos.worldToLocal(p.clone()), arriba=tarima.encima(l); if(arriba) return eventos.localToWorld(arriba); if(r<D.ruedo+2&&tarima.debajo(l)) return null;
+    const l=eventos.worldToLocal(p.clone()), arriba=tarima.encima(l); if(arriba&&pollito){ const q=pollito.grupo.position; if(Math.hypot(arriba.x-q.x,arriba.z-q.z)<1.7) arriba.x=q.x+1.7*(arriba.x<q.x?-1:1); } if(arriba) return eventos.localToWorld(arriba); if(r<D.ruedo+2&&tarima.debajo(l)) return null;
     if(r<D.ruedo+.4) return en(Math.min(r,D.ruedo-1),1.7); if(r>R||p.y<.8) return null;
     if(r>Ri-.6) return p.y>yG-1?en(Math.max(Ri+.7,Math.min(r,R-1.5)),yG+1.65):null;
     for(const n of [bajo,alto]) if(r>=n.de-2&&r<=n.a){ const dr=(n.a-n.de)/n.filas, k=Math.max(0,Math.min(n.filas-1,Math.floor((r-n.de)/dr))); return en(n.de+dr*(k+.3),n.desde+(n.hasta-n.desde)/n.filas*(k+1)+1.15); }
     return en(bajo.a+.8,yP+1.65); };
   // puestos para recorrer: [ángulo desde el frente de la tarima, radio, altura del punto]
   const puestos=D.eventos.puestos.map(([a,r,y])=>{ const q=P(D.eventos.tarima_angulo+180+a,r,y); return new THREE.Vector3(q[0]+cx,q[1],q[2]+cz); });
-  return { grupo, eventos, blancas, calidas, telas, sitio, puestos, pantalla:tarima.pantalla };
+  return { grupo, eventos, blancas, calidas, telas, sitio, puestos, pollito, pantalla:tarima.pantalla };
 }
 
 /* ---- texturas ---- */
