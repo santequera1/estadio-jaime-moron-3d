@@ -1736,6 +1736,8 @@ async function boot(){
   console.log(`[estadio] ${seats.length} asientos en ${sections.length} secciones · ${covered} bajo techo`);
   console.log('[estadio] grada alta occidental vs techo:', JSON.stringify(fit));
   if(DEBUG) window.__estadio={setFov:f=>{targetFov=f;},frenteOcc,THREE,camera,look,seats,sections,state,controls,pieces,roof,roofReport,seatLods,applyTod,goAerial,goField,goSeatView,goLugar,goPlaza,cine,verCine,selectSeat,findSeat,updateSeatLOD,scene,renderer,gtao,sun,entorno,composer};
+  // ?diagnostico: mide qué pesa en este equipo, quitando una cosa a la vez en la vista aérea (diagnostico.js)
+  if(QS.has('diagnostico')) setTimeout(()=>import('./diagnostico.js').then(m=>m.diagnostico({scene,renderer,composer,camera,controls,goAerial,seatLods,world,luces:floodLights,sol:sun})),1500);
 }
 boot();
 
