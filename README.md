@@ -62,6 +62,7 @@ Luego abre http://127.0.0.1:5173. No hay nada que compilar: los archivos se sirv
 - `inflable.js`: la botella inflable de la terraza entre la oriental y la norte.
 - `dollarcity.js`: el Dollarcity que queda frente a la tribuna norte, cruzando la calle.
 - `transcaribe.js`: los buses de Transcaribe de la avenida: uno parado y los que andan por el carril central, padrones de 12 m y articulados de 18 m. Cuántos son, por dónde van y a qué velocidad se cambia en `medidas.json`.
+- `carros.js`: los carros de las calles y los parqueaderos (sedán, compacto, camioneta, pickup y taxi); de cerca se ven detallados y de lejos usan una versión liviana. Los de la avenida circulan: velocidad y distancia entre ellos se cambian en `medidas.json`, bloque `trafico`.
 - `estacion.js`: la estación Villa Olímpica de Transcaribe y los separadores amarillos de su carril.
 - `acceso-norte.js`: los portones de la tribuna norte y el edificio de persianas amarillas que tienen al lado.
 - `costillas.js`: la fachada de la occidental, con sus pliegues, costillas y entradas.
