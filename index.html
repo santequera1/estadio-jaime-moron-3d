@@ -1173,8 +1173,19 @@ const LUGARES={
   // gira alrededor del centro del local, sin acercarse tanto como para meterse en él ni bajar hasta las casas vecinas.
   // Con la pantalla vertical se mira desde más alto y sin alejarse tanto: si no, los árboles y la norte tapan la fachada
   dollarcity:{ nombre:'Dollarcity', obj:()=>scene.getObjectByName('dollarcity'), vista:()=>{ const d=MED.dollarcity; return encuadre(new THREE.Vector3(d.x,1.5,d.z_fachada-d.fondo/2), 0, 1, 16, 13, camera.aspect<1?.55:.33, [18,160,1.25], d.fondo/2, 40); } },
-  plaza:{ nombre:'Plaza de toros', obj:()=>scene.getObjectByName('plaza-toros'), vista:()=>{ const p=MED.plaza_de_toros; return encuadre(new THREE.Vector3(p.centro[0],5,p.centro[1]), .8, .6, p.radio*2.9, p.radio*1.5, .5, [26,230,1.42]); } }
+  plaza:{ nombre:'Plaza de toros', obj:()=>scene.getObjectByName('plaza-toros'), vista:()=>{ const p=MED.plaza_de_toros; return encuadre(new THREE.Vector3(p.centro[0],5,p.centro[1]), .8, .6, p.radio*2.9, p.radio*1.5, .5, [26,230,1.42]); } },
+  // hay varios buses: se mira el que se tocó, de frente y por el lado de las puertas
+  transcaribe:{ nombre:'Bus de Transcaribe', obj:()=>scene.getObjectByName('transcaribe'), vista:p=>{ const l=scene.getObjectByName('transcaribe').children; if(p) busVisto=l.reduce((a,b)=>b.position.distanceTo(p)<a.position.distanceTo(p)?b:a);
+    const b=busVisto??=l[0], anda=b.userData.anda, d=new THREE.Vector3(1,0,anda?.12:.5).applyQuaternion(b.quaternion); busAntes.copy(b.position); busCentro=b.position.clone().setY(1.6);
+    return encuadre(busCentro, d.x, d.z, 8.5, anda?10:6.6, anda?.42:.16, [6,70,1.5], 3); } }   // el que anda se mira desde más alto: la cámara va con él y así pasa por encima de los árboles
 };
+let busVisto=null, busCentro=null; const busAntes=new THREE.Vector3(), _paso=new THREE.Vector3();
+// la cámara acompaña al bus que se está mirando, también mientras vuela hacia él; al terminar el recorrido se vuelve a la vista aérea
+function sigueBus(){
+  if(state.mode!=='lugar'||state.lugar!=='transcaribe'||!busVisto?.userData.anda) return;
+  _paso.copy(busVisto.position).sub(busAntes); busAntes.copy(busVisto.position); if(_paso.length()>50){ goAerial(); return; }
+  busCentro.add(_paso); if(tween){ tween.c.add(_paso); tween.p1.add(_paso); } else { camera.position.add(_paso); controls.target.add(_paso); }
+}
 // el ojo mira al centro c desde la dirección (dx,dz), elevado elev radianes, a la distancia justa (hasta tope) para que quepan ancho × alto con fov 50
 // en un plano que está "adelante" metros más cerca que el centro (la fachada, si el centro es el del edificio)
 function encuadre(c,dx,dz,ancho,alto,elev,lim,adelante=0,tope=Infinity){
@@ -1182,8 +1193,8 @@ function encuadre(c,dx,dz,ancho,alto,elev,lim,adelante=0,tope=Infinity){
   return [new THREE.Vector3(c.x+dx/h*d*Math.cos(elev), c.y+d*Math.sin(elev), c.z+dz/h*d*Math.cos(elev)), c, lim];
 }
 function orbitar(tgt,[min,max,pol]){ controls.target.copy(tgt); controls.minDistance=min; controls.maxDistance=max; controls.maxPolarAngle=pol; controls.enabled=true; controls.update(); }
-function goLugar(k){
-  const v=LUGARES[k]?.vista(); if(!v) return;
+function goLugar(k,punto){
+  const v=LUGARES[k]?.vista(punto); if(!v) return;
   state.mode='lugar'; state.lugar=k; updateModeUI();
   const [pos,tgt,lim]=v; targetFov=50;
   flyTo(pos,quatLooking(pos,tgt),()=>orbitar(tgt,lim));
@@ -1436,7 +1447,7 @@ function soltar(e,cancelado){
   if(!cancelado && !varios && moved<(e.pointerType==='touch'?10:6) && !tween && !cerro){ const a=apuntar(e), id=a?.seat??null;
     if(a?.lugar==='plaza'&&state.lugar==='plaza'&&(state.mode==='lugar'||state.mode==='dentro')){ $('tip').classList.add('hidden');
       if(a.obj.name==='pantalla'&&state.mode==='dentro'){ if(cine.estado().propio) cine.alternar(); else abrirCine(true); } else goPlaza(a.punto); }
-    else if(a?.lugar){ if(!(state.mode==='lugar'&&state.lugar===a.lugar)){ $('tip').classList.add('hidden'); goLugar(a.lugar); } }
+    else if(a?.lugar){ if(!(state.mode==='lugar'&&state.lugar===a.lugar&&a.lugar!=='transcaribe')){ $('tip').classList.add('hidden'); goLugar(a.lugar,a.punto); } }
     else if(id!=null && !(id===state.seat&&state.mode==='seat')){ $('tip').classList.add('hidden'); selectSeat(id); } }
 }
 addEventListener('pointerup',e=>soltar(e,false));
@@ -1593,7 +1604,7 @@ else $('hdBtn').onclick=()=>{ cal.hd=!cal.hd; $('hdBtn').setAttribute('aria-pres
   Object.assign(cal,{t0:0,n:0,nivel:0,prev:0,fin:false}); toast(cal.hd?'HD: más nítido, puede ir más lento':'Calidad automática'); };
 function frameLoop(){
   const dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
-  detalles?.anima(t); inflable?.anima(t); latir(t);
+  detalles?.anima(t); inflable?.anima(t); latir(t); entorno?.transcaribe?.anima(dt); sigueBus();
   if(tween){
     tween.t+=dt/tween.dur; const k=ease(Math.min(tween.t,1));
     tweenPos(tween,k,camera.position);

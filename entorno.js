@@ -12,6 +12,7 @@ import { crearCostillas } from './costillas.js';
 import { crearFachadaSur } from './fachada-sur.js';
 import { crearEspaldaNorte } from './espalda-norte.js';
 import { crearFachadaOriental } from './fachada-oriental.js';
+import { crearTranscaribe } from './transcaribe.js';
 
 const TAU = Math.PI*2, DEG = Math.PI/180;
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -288,7 +289,7 @@ export function crearEntorno(ctx){
   crearFachadaSur({MED,MT,pon,caja,std,sweep,ovalF,arcF,sampleS,accesos:ctx.accesos,enAv});
   crearEspaldaNorte({MED,MT,pon,caja,std,sweep,arcF});
   crearFachadaOriental({MED,MT,pon,caja,std,baranda});
-  for(const [x0,x1] of [[80,122],[150,196]]){ const [ax,az,a]=enAv((x0+x1)/2,0), l=(x1-x0)*1.08; pon(MT.blanco,caja(l,.35,5.6,ax,4.4,az,-a)); pon(MT.vidrio,caja(l-2,2.4,3.4,ax,2.3,az,-a)); pon(MT.claro,caja(l,1,4,ax,.5,az,-a)); }
+  const ESTACIONES=[[80,122],[150,196]]; for(const [x0,x1] of ESTACIONES){ const [ax,az,a]=enAv((x0+x1)/2,0), l=(x1-x0)*1.08; pon(MT.blanco,caja(l,.35,5.6,ax,4.4,az,-a)); pon(MT.vidrio,caja(l-2,2.4,3.4,ax,2.3,az,-a)); pon(MT.claro,caja(l,1,4,ax,.5,az,-a)); }
   const poste=(x,z,h,ang,brazo=2.2)=>{ pon(MT.metal,new THREE.CylinderGeometry(.07,.13,h,6).translate(x,h/2,z)); const c=Math.cos(ang),s2=Math.sin(ang); pon(MT.metal,caja(brazo,.08,.08,x+c*brazo/2,h,z+s2*brazo/2,-ang)); pon(MT.blanco,caja(.7,.12,.28,x+c*brazo,h-.03,z+s2*brazo,-ang)); luces.push(x+c*brazo,h-.2,z+s2*brazo); };
   for(let x=-220;x<=410;x+=28) for(const d of [-18,18]){ const [px,pz,a]=enAv(x+(d>0?14:0),d); poste(px,pz,9.5,a-Math.sign(d)*Math.PI/2); }
   const DC=MED.dollarcity; for(let x=-220;x<=410;x+=32) poste(DC&&Math.abs(x-DC.x)<DC.ancho/2?DC.x-DC.ancho/2-1:x,-139,8,Math.PI/2); for(let z=-280;z<50;z+=34) poste(-135.5,z,8,Math.PI);
@@ -383,6 +384,7 @@ export function crearEntorno(ctx){
     inst(tr,std({color:'#83786a'}),pal,(im,[x,z],i)=>im.setMatrixAt(i,matriz.compose(V(x,0,z),cuat.identity(),V(1,9+(i%4),1)))); inst(cg,std({color:'#4c6b2c',side:THREE.DoubleSide}),pal,(im,[x,z],i)=>im.setMatrixAt(i,matriz.compose(V(x,9+(i%4),z),cuat.setFromAxisAngle(uy,i),V(1,1,1)))); }
 
   /* ============================ carros ============================ */
+  let transcaribe=null;
   { const partes=[], pinta=(g,r,gg,b)=>{ g=limpia(g); const n=g.attributes.position.count, c=new Float32Array(n*3); for(let i=0;i<n;i++){ c[i*3]=r; c[i*3+1]=gg; c[i*3+2]=b; } g.setAttribute('color',new THREE.BufferAttribute(c,3)); partes.push(g); };
     const perfil=(p,w)=>{ const s=new THREE.Shape(p.map(([a,b])=>new THREE.Vector2(a,b))); const g=new THREE.ExtrudeGeometry(s,{depth:w-.16,bevelEnabled:true,bevelSize:.08,bevelThickness:.08,bevelSegments:1}); g.translate(0,0,-(w-.16)/2); return g; };
     pinta(perfil([[-2.1,.35],[2.1,.35],[2.15,.72],[1.2,.92],[-1.9,.95],[-2.15,.8]],1.75),1,1,1); pinta(perfil([[-1.75,.95],[1.05,.93],[.4,1.42],[-1.2,1.44]],1.5),.05,.07,.09); pinta(perfil([[-1.15,1.42],[.35,1.4],[.3,1.5],[-1.1,1.52]],1.42),1,1,1);
@@ -392,12 +394,13 @@ export function crearEntorno(ctx){
     est(-101,-67,-93.6,.45); est(-101,-67,-98.6,.35); est(-98,-45,-109.5,.5); est(-98,-45,-114.6,.4); est(-98,-37,-123.6,.35); for(let x=-128;x<-80;x+=2.6) if(rnd()<.35) L.push([x+1.3,-111.2,Math.PI/2]);
     for(let i=0;i<5;i++) L.push([-102-i*3.1,30.5,Math.PI/2]); for(let i=0;i<8;i++) L.push([-80-(7-i)*1.15,56+i*2.9,.15]);
     for(let i=0;i<9;i++) if(rnd()<.8) L.push([-115+i*2.5+1,54+i*1.9,.6]);
-    for(const d of [-14.2,-10.2,-6.4,6.4,10.2,14.2]) for(let x=-215;x<405;x+=10+rnd()*38){ const [px,pz,a]=enAv(x,d); L.push([px,pz,-a+(d<0?0:Math.PI)]); }
+    for(const d of [-14.2,-10.2,-6.4,6.4,10.2,14.2]) for(let x=-215;x<405;x+=10+rnd()*38){ const [px,pz,a]=enAv(x,d); L.push([px,pz,-a+(d<0?Math.PI:0)]); }   // por la derecha
     for(let x=-215;x<405;x+=14+rnd()*50) L.push([x,-133+(rnd()<.5?2.1:-2.1),rnd()<.5?0:Math.PI]); for(let z=-280;z<40;z+=16+rnd()*40) L.push([-142+(rnd()<.5?2.2:-2.2),z,Math.PI/2]);
     inst(cg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.25}),L,(im,[x,z,a],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,0,z),cuat.setFromAxisAngle(uy,a),V(1,1,1))); im.setColorAt(i,col.set(paint[(rnd()*paint.length)|0])); });
     const dc=crearDollarcity({world,MED,noche,basico}); if(dc) inst(cg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.25}),dc.carros,(im,[x,z,a],i)=>{ im.setMatrixAt(i,matriz.compose(V(x,.07,z),cuat.setFromAxisAngle(uy,a),V(1,1,1))); im.setColorAt(i,col.set(['#c4c7c9','#eceded','#e8e8e6'][i])); });
     const bus=(x,z,a,c1,c2)=>{ const p=(m,g)=>{ g.rotateY(a); g.translate(x,0,z); pon(m,g); }; p(std({color:c1,roughness:.4}),new THREE.BoxGeometry(11.5,2.7,2.5).translate(0,1.85,0)); p(MT.vidrio,new THREE.BoxGeometry(10.8,.95,2.54).translate(0,2.35,0)); p(std({color:c2,roughness:.4}),new THREE.BoxGeometry(11.54,.5,2.53).translate(0,.95,0)); for(const u of [-3.7,3.6]) p(MT.negro,new THREE.BoxGeometry(.95,.95,2.56).translate(u,.48,0)); };
-    bus(-95,-86,0,'#e4e4e0','#b3262b'); bus(-93.5,42,Math.PI/2-.35,'#ecece8','#3f8a45'); for(const [x,d,c] of [[135,2.2,'#2f8f86'],[20,-2.2,'#2f8f86'],[250,-2.2,'#2f8f86']]){ const [px,pz,a]=enAv(x,d); bus(px,pz,-a,'#e6e8e6',c); } }
+    bus(-95,-86,0,'#e4e4e0','#b3262b'); bus(-93.5,42,Math.PI/2-.35,'#ecece8','#3f8a45');
+    transcaribe=crearTranscaribe({world,MED,enAv,noche,estaciones:ESTACIONES,liviano,basico}); }
 
   /* ============================ horizonte ============================ */
   { const n=ruido(256,4,5,55), cerro=(x,z,sx,sy,sz,ry)=>{ const g=new THREE.PlaneGeometry(2,2,70,40); g.rotateX(-Math.PI/2); const p=g.attributes.position; for(let i=0;i<p.count;i++){ const a=p.getX(i), b=p.getZ(i), d=Math.max(0,1-a*a)*Math.max(0,1-b*b); p.setY(i,Math.pow(d,1.3)*(.55+n[(((b+1)*127)|0)*256+(((a+1)*127)|0)]*.9)-.02); } g.computeVertexNormals(); const m=new THREE.Mesh(g,std({color:'#4c5c3a'})); m.scale.set(sx,sy,sz); m.position.set(x,-3,z); m.rotation.y=ry; world.add(m); };
@@ -426,5 +429,5 @@ export function crearEntorno(ctx){
   for(let i=0;i<luces.length/3;i++) charco.setMatrixAt(i,matriz.compose(V(luces[i*3],.06,luces[i*3+2]),cuat.identity(),V(40,1,40))); charco.frustumCulled=false; world.add(charco);
   function tG2(){ const [c,g]=lienzo(128), q=g.createRadialGradient(64,64,0,64,64,64); q.addColorStop(0,'rgba(255,255,255,.5)'); q.addColorStop(.25,'rgba(255,255,255,.26)'); q.addColorStop(.55,'rgba(255,255,255,.07)'); q.addColorStop(.8,'rgba(255,255,255,.012)'); q.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=q; g.fillRect(0,0,128,128); return tex(c,false); }
   const halos=[brillo(luces,'#ffd9a0',7),brillo(ptsCasa,'#ffbf73',2.6),brillo(plaza.blancas,'#f4f6ff',6),brillo(plaza.calidas,'#ffa040',4.5)];
-  return { hora(P){ halos.forEach(o=>{ o.material.opacity=P.city; o.visible=P.city>0; }); charco.material.opacity=P.city>.9?.6:P.city*.25; charco.visible=P.city>0; }, telas:[...(rejas?rejas.telas:[]),...plaza.telas], eventos:plaza.eventos, plaza, arboles:cerca.length+barrio.length, casas:casas.length };
+  return { hora(P){ halos.forEach(o=>{ o.material.opacity=P.city; o.visible=P.city>0; }); charco.material.opacity=P.city>.9?.6:P.city*.25; charco.visible=P.city>0; }, telas:[...(rejas?rejas.telas:[]),...plaza.telas,...(transcaribe?transcaribe.telas:[])], transcaribe, eventos:plaza.eventos, plaza, arboles:cerca.length+barrio.length, casas:casas.length };
 }

@@ -61,6 +61,7 @@ Luego abre http://127.0.0.1:5173. No hay nada que compilar: los archivos se sirv
 - `occidental-detalles.js`: entre la occidental baja y la alta, el muro con baranda, los descansos con escalera, los letreros de módulo y las barandas de los extremos.
 - `inflable.js`: la botella inflable de la terraza entre la oriental y la norte.
 - `dollarcity.js`: el Dollarcity que queda frente a la tribuna norte, cruzando la calle.
+- `transcaribe.js`: los buses de Transcaribe de la avenida: uno parado y los que andan por el carril central. Cuántos son, por dónde van y a qué velocidad se cambia en `medidas.json`.
 - `acceso-norte.js`: los portones de la tribuna norte y el edificio de persianas amarillas que tienen al lado.
 - `costillas.js`: la fachada de la occidental, con sus pliegues, costillas y entradas.
 - `fachada-sur.js`: el lado sur por fuera, hacia la avenida: el edificio de entrada con rejilla amarilla y portón, el bloque beige con columnas del muro y de la espalda de la sur alta, y el muro bajo con talud de pasto.

@@ -332,6 +332,9 @@
   ]
  },
  "dollarcity": { "x": 11, "z_fachada": -145, "ancho": 21, "fondo": 24, "portico": 6.5, "anden": 7.6, "nota": "cruzando la calle detrás de la norte; sitio y tamaño estimados con Street View, +-3 m" },
+ "transcaribe": { "largo": 12, "ancho": 2.55, "alto": 3.2, "buses": [[56, -14.7]],
+  "marcha": { "velocidad": 10, "de": -600, "a": 800, "por_sentido": 3, "salidas": [[38, -1], [135, 1]], "carril": 2.1, "carril_estacion": 3.45 },
+  "nota": "marcha: los que andan por el carril central, en m/s y m; salidas [x donde está uno al cargar, 1 al oriente o -1 al occidente]. buses: los parados, [x, d]: d metros del eje de la avenida; d<0 (lado del estadio) va al occidente y d>0 al oriente. El primero es el que está parado junto al andén. Medidas de un bus padrón, estimadas" },
  "inflable": { "x": 71, "z": -61, "piso": 5.6, "altura": 6, "mira_a": [-60, 10], "lona": "imagenes/inflable-electrolit.webp", "nota": "sitio y tamaño aproximados: terraza entre la oriental y la norte" },
  "bancos": [
   { "nombre": "gobernacion", "x": -47.2, "z": -20.6, "largo": 6.4, "lona": "imagenes/banco-gobernacion.webp" },
