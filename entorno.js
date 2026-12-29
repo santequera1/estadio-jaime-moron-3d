@@ -290,6 +290,10 @@ export function crearEntorno(ctx){
   /* ============================ avenida: estaciones, postes ============================ */
   const luces=[]; const posteG=[];
   const enAv=(x,d)=>{ const a=Math.atan((zAv(x+5)-zAv(x-5))/10); return [x-d*Math.sin(a), zAv(x)+d*Math.cos(a), a]; };
+  // la vía, de andén a andén: no se dibuja, solo está para poder tocarla y verla de cerca (LUGARES.avenida en index.html)
+  { const p=[], I=[]; for(let x=-230;x<=410;x+=10) for(const d of [-16.5,16.5]){ const [px,pz]=enAv(x,d); p.push(px,.05,pz); } for(let i=0;i<p.length/6-1;i++) I.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setIndex(I); g.computeBoundingSphere();
+    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:THREE.DoubleSide})); m.name='avenida'; m.visible=false; world.add(m); }
   const rejas=crearRejas({world,MED,MT,pon,caja,std,enAv,basico,liviano});
   crearFachadaSur({MED,MT,pon,caja,std,sweep,ovalF,arcF,sampleS,accesos:ctx.accesos,enAv});
   crearEspaldaNorte({MED,MT,pon,caja,std,sweep,arcF});
@@ -438,5 +442,5 @@ export function crearEntorno(ctx){
   for(let i=0;i<luces.length/3;i++) charco.setMatrixAt(i,matriz.compose(V(luces[i*3],.06,luces[i*3+2]),cuat.identity(),V(40,1,40))); charco.frustumCulled=false; world.add(charco);
   function tG2(){ const [c,g]=lienzo(128), q=g.createRadialGradient(64,64,0,64,64,64); q.addColorStop(0,'rgba(255,255,255,.5)'); q.addColorStop(.25,'rgba(255,255,255,.26)'); q.addColorStop(.55,'rgba(255,255,255,.07)'); q.addColorStop(.8,'rgba(255,255,255,.012)'); q.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=q; g.fillRect(0,0,128,128); return tex(c,false); }
   const halos=[brillo(luces,'#ffd9a0',7),brillo(ptsCasa,'#ffbf73',2.6),brillo(plaza.blancas,'#f4f6ff',6),brillo(plaza.calidas,'#ffa040',4.5)];
-  return { hora(P){ halos.forEach(o=>{ o.material.opacity=P.city; o.visible=P.city>0; }); charco.material.opacity=P.city>.9?.6:P.city*.25; charco.visible=P.city>0; }, telas:[...(rejas?rejas.telas:[]),...plaza.telas,...(transcaribe?transcaribe.telas:[]),...(carros?carros.telas:[]),...(motos?motos.telas:[]),...(estacion?estacion.telas:[])], estacion, transcaribe, carros, motos, semaforo, eventos:plaza.eventos, plaza, arboles:cerca.length+barrio.length, casas:casas.length };
+  return { hora(P){ halos.forEach(o=>{ o.material.opacity=P.city; o.visible=P.city>0; }); charco.material.opacity=P.city>.9?.6:P.city*.25; charco.visible=P.city>0; }, telas:[...(rejas?rejas.telas:[]),...plaza.telas,...(transcaribe?transcaribe.telas:[]),...(carros?carros.telas:[]),...(motos?motos.telas:[]),...(estacion?estacion.telas:[])], estacion, transcaribe, carros, motos, semaforo, enAv, eventos:plaza.eventos, plaza, arboles:cerca.length+barrio.length, casas:casas.length };
 }
