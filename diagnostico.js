@@ -26,7 +26,8 @@ export async function diagnostico({scene, renderer, composer, camera, controls, 
   await prueba('sin plaza de toros',()=>ocultar([scene.getObjectByName('plaza-toros')]));
   await prueba('sin carros ni buses',()=>ocultar(['carros','transcaribe'].map(n=>scene.getObjectByName(n))));
   // estas dos obligan a rehacer los sombreadores: se espera más antes de medir
-  await prueba('sin los 5 reflectores (de día están apagados)',()=>ocultar(luces),5000);
+  await prueba('sin los reflectores (de día están en 0)',()=>ocultar(luces),5000);
+  await prueba('sin el reflejo del cielo',()=>{ const e=scene.environment; scene.environment=null; return ()=>{ scene.environment=e; }; },5000);
   await prueba('sin sombras',()=>{ sol.castShadow=false; return ()=>{ sol.castShadow=true; }; },5000);
   lineas.push('Listo: mándame una captura de esto.'); pinta();
 }

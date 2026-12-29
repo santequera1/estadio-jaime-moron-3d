@@ -590,7 +590,7 @@ renderer.setPixelRatio(DPR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.type=LIVIANO?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;   // en el celular el borde suave costaba un tercio del cuadro
 
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(62, innerWidth/innerHeight, 0.1, 9000);
@@ -608,6 +608,9 @@ if(LIVIANO) gtao.enabled=false;   // vuelve a dibujar toda la escena en cada cua
 function ajustarAO(aerea){ gtao.updateGtaoMaterial(aerea?{radius:5,distanceExponent:1.4,thickness:6,scale:1.15,samples:12,distanceFallOff:1}:{radius:1.2,distanceExponent:1.3,thickness:1.5,scale:1.1,samples:12,distanceFallOff:1}); }
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2), 0.2, 0.5, 0.9);
 composer.addPass(bloom);
+// liviano: de día el brillo casi no se nota y se apaga, pero solo después de los primeros segundos: así sus sombreadores
+// quedan hechos al cargar y pasar a la noche no traba (compilarlos ahí congelaba la imagen casi 3 s)
+let brilloListo=false, brilloApagable=false;
 composer.addPass(new OutputPass());
 
 const controls=new OrbitControls(camera, canvas);
@@ -1402,6 +1405,7 @@ function applyTod(name){
   scene.fog.color.set(P.fog); scene.fog.density=P.fogD;
   renderer.toneMappingExposure=P.exp;
   floodLights.forEach(l=>l.intensity=P.floods*0.55*l.userData.k);
+  brilloApagable=LIVIANO&&P.bloom[0]<0.1; bloom.enabled=!(brilloApagable&&brilloListo);
   lampMats.forEach(m=>m.emissiveIntensity = m.userData.soft ? P.city*0.55 : P.lamp);
   ledMats.forEach(m=>m.emissiveIntensity=P.led);
   bloom.strength=P.bloom[0]; bloom.radius=P.bloom[1]; bloom.threshold=P.bloom[2];
@@ -1736,6 +1740,7 @@ async function boot(){
   console.log(`[estadio] ${seats.length} asientos en ${sections.length} secciones · ${covered} bajo techo`);
   console.log('[estadio] grada alta occidental vs techo:', JSON.stringify(fit));
   if(DEBUG) window.__estadio={setFov:f=>{targetFov=f;},frenteOcc,THREE,camera,look,seats,sections,state,controls,pieces,roof,roofReport,seatLods,applyTod,goAerial,goField,goSeatView,goLugar,goPlaza,cine,verCine,selectSeat,findSeat,updateSeatLOD,scene,renderer,gtao,sun,entorno,composer};
+  if(LIVIANO) setTimeout(()=>{ brilloListo=true; bloom.enabled=!brilloApagable; },5000);
   // ?diagnostico: mide qué pesa en este equipo, quitando una cosa a la vez en la vista aérea (diagnostico.js)
   if(QS.has('diagnostico')) setTimeout(()=>import('./diagnostico.js').then(m=>m.diagnostico({scene,renderer,composer,camera,controls,goAerial,seatLods,world,luces:floodLights,sol:sun})),1500);
 }

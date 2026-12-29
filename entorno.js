@@ -378,10 +378,12 @@ export function crearEntorno(ctx){
   for(const p of MED.pantallas||[]) for(let i=cerca.length-1;i>=0;i--){ const [x,z,,w]=cerca[i]; if(Math.hypot(x-p.x,z-p.z)<w*.6+7) cerca.splice(i,1); }
   // frente a las persianas del acceso norte no hay árboles; se encogen en vez de borrarse para no cambiar el azar del resto
   if(MED.acceso_norte) for(const c of cerca) if(c[0]>-25&&c[0]<-4&&c[1]<-116) c[2]=c[3]=.001;
-  // modo liviano: menos hojas y más grandes, la copa cubre lo mismo (con .38 los árboles eran 0.74 millones de triángulos en el celular)
+  // modo liviano: menos hojas y más grandes, la copa cubre lo mismo (con .38 los árboles eran 0.74 millones de triángulos en el celular;
+  // en el S21 FE quitar los árboles subía la vista aérea de 10 a 24 cuadros/s: las hojas pequeñas y encimadas se pintan varias veces)
   // básico: además, copas de 4 bolas en vez de 9 y la mitad de los árboles del barrio
-  const fh=basico?.06:liviano?.16:1, ft=1/Math.sqrt(fh), A=(n,t,sd,det)=>arbol(Math.round(n*fh),t*ft,sd,det&&!basico);
+  const fh=basico?.06:liviano?.09:1, ft=1/Math.sqrt(fh), A=(n,t,sd,det)=>arbol(Math.round(n*fh),t*ft,sd,det&&!basico);
   const grandes=cerca.filter(a=>a[3]>12.5), ch=cerca.filter(a=>a[3]<=12.5); siembra(A(7000,.0125,12,true),grandes); siembra(A(1500,.025,3,true),ch.filter((_,i)=>i%2)); siembra(A(1500,.026,8,true),ch.filter((_,i)=>!(i%2))); siembra(A(130,.062,5,false),basico?barrio.filter((_,i)=>!(i%2)):barrio);
+  if(liviano) world.children.forEach(o=>{ if(o.material===mHoja) o.receiveShadow=false; });   // liviano: las hojas no calculan sombra encima (la copa ya es más oscura abajo); sí la echan al piso
   // palmas junto a la plaza de toros
   { const fr=[]; for(let i=0;i<13;i++){ const g=new THREE.PlaneGeometry(1,1,2,7).toNonIndexed(), p=g.attributes.position; for(let k=0;k<p.count;k++){ const u=p.getX(k), v=p.getY(k)+.5; p.setXYZ(k,u*1.1*(1-v*.8),1.1*v-2.3*v*v-Math.abs(u)*.5,v*3.4); } g.rotateX(-(i%3)*.28); g.rotateY(i/13*TAU+rnd()*.3); fr.push(g); }
     const cg=mergeGeometries(fr); cg.computeVertexNormals(); const pal=[[108,62],[104,74],[111,50],[106,108],[112,122],[118,40],[150,12],[160,18],[172,8],[140,165]], tr=new THREE.CylinderGeometry(.16,.26,1,7).translate(0,.5,0);
