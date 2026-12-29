@@ -48,6 +48,8 @@
   .brand .mark{height:56px;width:auto;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
   .brand strong{display:block;font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.1}
   .brand span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--yellow);margin-top:3px}
+  .brand span:empty{display:none}
+  .brand .mark.bandera{height:38px;border-radius:3px}   /* la bandera de Cartagena es más ancha que el escudo */
 
   /* ---------- arriba derecha ---------- */
   .topright{position:fixed;top:18px;right:20px;display:flex;gap:10px;z-index:5}
@@ -216,6 +218,7 @@
   @media (max-width:820px){
     .brand strong{font-size:15px}.brand span{font-size:9px}
     .brand .mark{height:46px}
+    .brand .mark.bandera{height:32px}
     .mini{display:none}
     .fld{padding:6px 20px 6px 10px;min-width:56px}
     .fld select{font-size:16px}
@@ -232,6 +235,7 @@
   @media (max-width:560px){
     .brand{top:14px;left:14px;gap:9px}
     .brand .mark{height:40px}
+    .brand .mark.bandera{height:28px}
     .brand strong{font-size:13.5px}
     /* celular: día/atardecer/noche en la fila del nombre; la cámara baja al sitio de pantalla completa, que aquí no se usa */
     .topright{top:15px;right:14px}
@@ -1173,7 +1177,7 @@ const LUGARES={
   // gira alrededor del centro del local, sin acercarse tanto como para meterse en él ni bajar hasta las casas vecinas.
   // Con la pantalla vertical se mira desde más alto y sin alejarse tanto: si no, los árboles y la norte tapan la fachada
   dollarcity:{ nombre:'Dollarcity', obj:()=>scene.getObjectByName('dollarcity'), vista:()=>{ const d=MED.dollarcity; return encuadre(new THREE.Vector3(d.x,1.5,d.z_fachada-d.fondo/2), 0, 1, 16, 13, camera.aspect<1?.55:.33, [18,160,1.25], d.fondo/2, 40); } },
-  plaza:{ nombre:'Plaza de toros', obj:()=>scene.getObjectByName('plaza-toros'), vista:()=>{ const p=MED.plaza_de_toros; return encuadre(new THREE.Vector3(p.centro[0],5,p.centro[1]), .8, .6, p.radio*2.9, p.radio*1.5, .5, [26,230,1.42]); } },
+  plaza:{ nombre:'Plaza de Todos', obj:()=>scene.getObjectByName('plaza-toros'), vista:()=>{ const p=MED.plaza_de_toros; return encuadre(new THREE.Vector3(p.centro[0],5,p.centro[1]), .8, .6, p.radio*2.9, p.radio*1.5, .5, [26,230,1.42]); } },
   // hay varios buses: se mira el que se tocó, de frente y por el lado de las puertas
   transcaribe:{ nombre:'Bus de Transcaribe', obj:()=>scene.getObjectByName('transcaribe'), vista:p=>{ const l=scene.getObjectByName('transcaribe').children.filter(o=>o.isMesh); if(p) busVisto=l.reduce((a,b)=>b.position.distanceTo(p)<a.position.distanceTo(p)?b:a);
     const b=busVisto??=l[0], anda=b.userData.anda, d=new THREE.Vector3(1,0,anda?.12:.5).applyQuaternion(b.quaternion); busAntes.copy(b.position); busCentro=b.position.clone().setY(1.6); const sd=entorno.transcaribe.averia?.bus===b;
@@ -1327,7 +1331,15 @@ function updateModeUI(){
   if(!dentro) abrirCine(false); cine?.dentro(enPlaza);
   pin.visible = state.mode!=='seat' && !dentro;
   $('tip').classList.add('hidden');
+  ponerMarca();
   writeHash();
+}
+// encabezado según dónde se esté: el estadio (también el inflable, que está en su terraza), la plaza de toros, que desde 2026 se llama Plaza de Todos, o el resto de la ciudad
+const MARCAS={ estadio:['escudo','Escudo de Real Cartagena','Estadio Jaime Morón León','Real Cartagena'], plaza:['bandera-cartagena','Bandera de Cartagena','Plaza de Todos','Antes Plaza de Toros'], ciudad:['bandera-cartagena','Bandera de Cartagena','Cartagena',''] };
+function ponerMarca(){
+  const l=state.mode==='dentro'?'plaza':state.mode==='lugar'?state.lugar:null, [img,alt,nom,sub]=MARCAS[l==='plaza'||l==='pollito'?'plaza':l&&l!=='inflable'?'ciudad':'estadio'], m=document.querySelector('.brand .mark');
+  if(!m.getAttribute('src').endsWith(img+'.webp')) m.src=`imagenes/${img}.webp`; m.alt=alt; m.classList.toggle('bandera',img!=='escudo');
+  document.querySelector('.brand strong').textContent=nom; document.querySelector('.brand span').textContent=sub;
 }
 $('vbBack').onclick=()=>goSeatView();
 /* --- video en la pantalla de la plaza (pantalla.js) --- */
