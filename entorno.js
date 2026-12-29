@@ -308,7 +308,7 @@ export function crearEntorno(ctx){
       t.set(r()-.5,r()-.5,r()-.5).cross(inc).normalize(); b.copy(inc).cross(t); const w=tam*(.6+r()*.7), l=w*1.2;
       const n=V(px,(py-.5)*1.3,pz).normalize().lerp(v,.5).normalize(), luz=clamp(.42+(py-.42)*1.0+(r()-.5)*.28,.25,1.1);
       for(const [e,f] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){ pos.push(px+t.x*e*w+b.x*f*l,py+t.y*e*w+b.y*f*l,pz+t.z*e*w+b.z*f*l); nor.push(n.x,n.y,n.z); colr.push(luz*.92,luz,luz*.7); } }
-    for(const q of bolas){ let g=new THREE.IcosahedronGeometry(q[3]*.88,detalle?1:0); g.scale(1,.8,1); g.translate(q[0],q[1],q[2]); const p=g.attributes.position; for(let i=0;i<p.count;i++){ pos.push(p.getX(i),p.getY(i),p.getZ(i)); const n=V(p.getX(i),p.getY(i)-.45,p.getZ(i)).normalize(); nor.push(n.x,n.y,n.z); const l=clamp(.2+(p.getY(i)-.4)*.55,.13,.6); colr.push(l*.85,l,l*.6); } }
+    for(const q of bolas){ let g=new THREE.IcosahedronGeometry(q[3]*.88,detalle&&!liviano?1:0); g.scale(1,.8,1); g.translate(q[0],q[1],q[2]); const p=g.attributes.position; for(let i=0;i<p.count;i++){ pos.push(p.getX(i),p.getY(i),p.getZ(i)); const n=V(p.getX(i),p.getY(i)-.45,p.getZ(i)).normalize(); nor.push(n.x,n.y,n.z); const l=clamp(.2+(p.getY(i)-.4)*.55,.13,.6); colr.push(l*.85,l,l*.6); } }
     const tr=new THREE.CylinderGeometry(.018,.032,.55,detalle?7:4,1,true).toNonIndexed(); tr.translate(0,.27,0); const p=tr.attributes.position, n=tr.attributes.normal; for(let i=0;i<p.count;i++){ pos.push(p.getX(i),p.getY(i),p.getZ(i)); nor.push(n.getX(i),n.getY(i),n.getZ(i)); colr.push(1.3,.95,1.1); }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(colr,3)); return g; }
   const mHoja=std({vertexColors:true,side:THREE.DoubleSide,roughness:.85});
@@ -378,9 +378,9 @@ export function crearEntorno(ctx){
   for(const p of MED.pantallas||[]) for(let i=cerca.length-1;i>=0;i--){ const [x,z,,w]=cerca[i]; if(Math.hypot(x-p.x,z-p.z)<w*.6+7) cerca.splice(i,1); }
   // frente a las persianas del acceso norte no hay árboles; se encogen en vez de borrarse para no cambiar el azar del resto
   if(MED.acceso_norte) for(const c of cerca) if(c[0]>-25&&c[0]<-4&&c[1]<-116) c[2]=c[3]=.001;
-  // modo liviano: menos hojas y más grandes, la copa cubre lo mismo
+  // modo liviano: menos hojas y más grandes, la copa cubre lo mismo (con .38 los árboles eran 0.74 millones de triángulos en el celular)
   // básico: además, copas de 4 bolas en vez de 9 y la mitad de los árboles del barrio
-  const fh=basico?.06:liviano?.38:1, ft=1/Math.sqrt(fh), A=(n,t,sd,det)=>arbol(Math.round(n*fh),t*ft,sd,det&&!basico);
+  const fh=basico?.06:liviano?.16:1, ft=1/Math.sqrt(fh), A=(n,t,sd,det)=>arbol(Math.round(n*fh),t*ft,sd,det&&!basico);
   const grandes=cerca.filter(a=>a[3]>12.5), ch=cerca.filter(a=>a[3]<=12.5); siembra(A(7000,.0125,12,true),grandes); siembra(A(1500,.025,3,true),ch.filter((_,i)=>i%2)); siembra(A(1500,.026,8,true),ch.filter((_,i)=>!(i%2))); siembra(A(130,.062,5,false),basico?barrio.filter((_,i)=>!(i%2)):barrio);
   // palmas junto a la plaza de toros
   { const fr=[]; for(let i=0;i<13;i++){ const g=new THREE.PlaneGeometry(1,1,2,7).toNonIndexed(), p=g.attributes.position; for(let k=0;k<p.count;k++){ const u=p.getX(k), v=p.getY(k)+.5; p.setXYZ(k,u*1.1*(1-v*.8),1.1*v-2.3*v*v-Math.abs(u)*.5,v*3.4); } g.rotateX(-(i%3)*.28); g.rotateY(i/13*TAU+rnd()*.3); fr.push(g); }
