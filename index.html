@@ -346,6 +346,7 @@
     <button data-view="goal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V6h18v13"/><path d="M3 10.5h18M9 6v13M15 6v13" stroke-width="1.2" opacity=".6"/></svg>Detrás de la portería<span class="ck">✓</span></button>
     <button data-view="corner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V3l9 3.5L7 10"/><path d="M3 20h18M3 14a6 6 0 0 1 6 6"/></svg>Tiro de esquina<span class="ck">✓</span></button>
     <button data-view="aerial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2l3 6 6 1-4.5 4.3L18 20l-6-3.2L6 20l1.5-6.7L3 9l6-1z"/></svg>Vista aérea<span class="ck">✓</span></button>
+    <button data-view="avenida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3L4 21M15 3l5 18"/><path d="M12 4v2.5M12 10v3M12 17v3.5"/></svg>Avenida<span class="ck">✓</span></button>
   </div>
   <button id="viewsBtn" class="glass pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="pc">Vistas</span><span class="cel">Ver</span><span class="car"></span></button>
 </div>
@@ -591,6 +592,8 @@ try{
 }catch(e){
   $('ldText').textContent='Tu navegador no soporta WebGL2. Prueba con Chrome, Edge o Firefox actualizados.'; throw e;
 }
+// revisar los errores de cada sombreador obliga a esperar a la tarjeta gráfica varias veces por sombreador: solo con ?debug
+renderer.debug.checkShaderErrors=DEBUG;
 // modo básico: Android con tarjeta gráfica sencilla o 3 GB o menos. Dibuja directo en la pantalla (sin brillo ni sombra de contacto) y con aún menos detalle
 const GPU=(()=>{ try{ const gl=renderer.getContext(), x=gl.getExtension('WEBGL_debug_renderer_info'); return x?String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)):''; }catch(e){ return ''; } })();
 const BASICO = !QS.has('completo') && !QS.has('liviano') && (QS.has('basico') ||
@@ -1228,11 +1231,13 @@ LUGARES.pollito={ nombre:'El Pollito', obj:()=>entorno?.plaza?.pollito?.grupo, v
 LUGARES.plaza=_plaza;
 LUGARES.estacion={ nombre:'Estación Villa Olímpica', obj:()=>scene.getObjectByName('estacion'), vista:()=>{ const c=entorno.estacion.entrada.clone().setY(2.2); return encuadre(c, -.75, 1, 17, 13, .24, [5,90,1.5], 2, 26); } };
 // la avenida, para ver de cerca las motos, los carros y el semáforo: la calzada del lado que se tocó, mirada a lo largo y en el sentido en que van los carros
-// (sin tocar, la que llega a la cebra del semáforo). Tocando otra parte de la vía la cámara se pasa allá
-LUGARES.avenida={ nombre:'Avenida Pedro de Heredia', obj:()=>scene.getObjectByName('avenida'), vista:p=>{ const av=entorno.enAv; let x=(MED.semaforo?.cebra?.[0]??64)-12, k=1;
-  if(p){ const [,z0,a0]=av(p.x,0), d=(p.z-z0)*Math.cos(a0); k=d<0?-1:1; x=p.x+d*Math.sin(a0); }
+// (sin tocar, la que llega a la cebra del semáforo). Ya en la avenida, tocar otra parte de la vía lleva la cámara hasta allá, sin girarla
+LUGARES.avenida={ nombre:'Avenida Pedro de Heredia', obj:()=>scene.getObjectByName('avenida'), vista:p=>{ const av=entorno.enAv, lim=[6,140,1.47]; let x=(MED.semaforo?.cebra?.[0]??64)-12, k=1, d=9;
+  if(p){ const [,z0,a0]=av(p.x,0); d=(p.z-z0)*Math.cos(a0); k=d<0?-1:1; x=p.x+d*Math.sin(a0); }
+  if(p&&state.mode==='lugar'&&state.lugar==='avenida'&&!tween){ const [tx,tz]=av(clamp(x,-200,385),d), t=new THREE.Vector3(tx,1,tz);
+    return Object.assign([t.clone().add(camera.position).sub(controls.target), t, lim], {desliza:true}); }
   const [cx,cz,a]=av(clamp(x,-200,385),9*k), c=Math.cos(a), s=Math.sin(a);
-  return encuadre(new THREE.Vector3(cx,1,cz), k*(-c+.25*s), k*(-s-.25*c), 16, 12, .5, [6,140,1.47]); } };
+  return encuadre(new THREE.Vector3(cx,1,cz), k*(-c+.25*s), k*(-s-.25*c), 16, 12, .5, lim); } };
 let busVisto=null, busCentro=null; const busAntes=new THREE.Vector3(), _paso=new THREE.Vector3();
 // la cámara acompaña al bus que se está mirando, también mientras vuela hacia él; al terminar el recorrido se vuelve a la vista aérea
 function sigueBus(){
@@ -1251,7 +1256,7 @@ function goLugar(k,punto){
   const v=LUGARES[k]?.vista(punto); if(!v) return;
   state.mode='lugar'; state.lugar=k; updateModeUI();
   const [pos,tgt,lim]=v; targetFov=50;
-  flyTo(pos,quatLooking(pos,tgt),()=>orbitar(tgt,lim));
+  flyTo(pos,quatLooking(pos,tgt),()=>orbitar(tgt,lim)); if(v.desliza) tween.lift=0;   // avanzar por la avenida: a ras, sin el salto del vuelo
 }
 /* Dentro de la plaza de toros: la cámara queda en un puesto y se mira alrededor, igual que desde una silla del estadio.
    Se cambia de puesto tocando la gradería, la arena, la galería o la tarima */
@@ -1502,7 +1507,7 @@ canvas.addEventListener('pointermove',e=>{
   if(!tween && !drag){
     const now=performance.now(); if(now-lastHover<90) return; lastHover=now;
     const a=apuntar(e), id=a?.seat??null, tip=$('tip');
-    const enL=a?.lugar&&(state.mode==='lugar'||state.mode==='dentro')&&state.lugar===a.lugar, pasa=enL&&a.lugar==='plaza'?(a.obj.name==='pantalla'&&state.mode==='dentro'?'clic para '+(cine.estado().propio?'pausar o seguir':'poner un video'):entorno.plaza.sitio(a.punto)?'clic para mirar desde aquí':null):enL&&a.lugar==='avenida'?'clic para mirar desde aquí':null;
+    const enL=a?.lugar&&(state.mode==='lugar'||state.mode==='dentro')&&state.lugar===a.lugar, pasa=enL&&a.lugar==='plaza'?(a.obj.name==='pantalla'&&state.mode==='dentro'?'clic para '+(cine.estado().propio?'pausar o seguir':'poner un video'):entorno.plaza.sitio(a.punto)?'clic para mirar desde aquí':null):enL&&a.lugar==='avenida'?'clic para avanzar hasta aquí':null;
     resaltar(a?.lugar && !enL ? a.lugar : null);
     if(enL&&!pasa&&state.mode==='dentro'){ tip.classList.add('hidden'); canvas.style.cursor=''; }
     else if(a?.lugar){ tip.innerHTML=`${LUGARES[a.lugar].nombre}<small>${pasa||(enL?'lo estás viendo':a.lugar==='avenida'?'clic para verla de cerca':'clic para verlo de cerca')}</small>`; tip.style.left=e.clientX+'px'; tip.style.top=e.clientY+'px'; tip.classList.remove('hidden'); canvas.style.cursor='pointer'; }
@@ -1723,6 +1728,10 @@ async function boot(){
     $('ldText').innerHTML='No se pudieron cargar las medidas o los modelos .glb.<br>Abre la página con un servidor local (por ejemplo <b>python -m http.server</b>), no con doble clic.';
     return;
   }
+  // lo ya armado le encarga sus sombreadores a la tarjeta gráfica, que los prepara mientras se arma lo siguiente: en los celulares,
+  // prepararlos todos en el primer cuadro tardaba varios segundos. Antes van el cielo (sus reflejos cambian los sombreadores) y las luces
+  const encarga=()=>{ try{ renderer.setRenderTarget(BASICO?null:rt); renderer.compile(scene,camera); renderer.getContext().flush(); }catch(e){} renderer.setRenderTarget(null); };
+  applyTod('dia');
   L=MED.ovalo.media_recta; await step('Pintando la cancha…',20); buildPitch();
   await step('Colocando el techo de la occidental…',35); setupRoof(roofGltf); buildLona();
   await step('Levantando las gradas…',50);
@@ -1735,8 +1744,9 @@ async function boot(){
   roofReport={...fit, fp:roofFootprint(roof, MED.occidental_techo.centro)};
   buildStands();
   frenteOcc=crearFrenteOccidental({world, p:occ, sweep, uList, shapeAt, texConcreto, uvMundo, verde:'#2c6a4d'});   // muro, descansos, escaleras y barandas entre la baja y la alta
+  encarga();
   await step('Atornillando las sillas…',70); buildSeatMeshes(seatGltfs.map(g=>firstMesh(g.scene).geometry));
-  await step('Encendiendo las torres…',82); buildLights(); buildScreens();
+  await step('Encendiendo las torres…',82); buildLights(); buildScreens(); encarga();
   await step('Construyendo los alrededores…',92); buildSurroundings(); crearCine();
   fillSecSelect();
   const [code, mode] = (()=>{ const h=decodeURIComponent(location.hash.slice(1)); const p=h.split('/'); return p.length>=3?[p.slice(0,3).join('/'),p[3]]:[CONFIG.defaultSeat,null]; })();
