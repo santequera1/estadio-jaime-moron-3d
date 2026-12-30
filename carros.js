@@ -192,7 +192,7 @@ export function crearCarros({world, lista:todos, noche, enAv, trafico, semaforo,
     for(const d of [...new Set(fuente.map(c=>c.via))]){ let P=[]; for(let x=F.de;x<=F.a;x+=4){ const [px,pz]=enAv(x,d); P.push([px,pz]); }
       for(let v=0;v<3;v++) P=P.map((q,i)=>{ const A=P[Math.max(0,i-1)], B=P[Math.min(P.length-1,i+1)]; return i&&i<P.length-1?[(A[0]+2*q[0]+B[0])/4,(A[1]+2*q[1]+B[1])/4]:q; });   // sin quiebres
       if(d<0) P.reverse(); const S=[0]; for(let i=1;i<P.length;i++) S.push(S[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
-      const largo=S.at(-1), n=Math.floor(largo/cada), l=fuente.filter(c=>c.via===d), vel=F.velocidad[Math.abs(d)<9?0:Math.abs(d)<13?1:2]; const via=vias[d]={P,S,largo,paso:largo/(P.length-1),d,fila:[]}; if(semaforo){ const k=(semaforo.linea[Math.sign(d)]-F.de)/4, j=d<0?P.length-1-k:k, i=Math.floor(j); via.linea=S[i]+(S[i+1]-S[i])*(j-i); }
+      const largo=S.at(-1), n=Math.floor(largo/cada), l=fuente.filter(c=>c.via===d), vel=F.velocidad[Math.abs(d)<10?0:1]; const via=vias[d]={P,S,largo,paso:largo/(P.length-1),d,fila:[]}; if(semaforo){ const k=(semaforo.linea[Math.sign(d)]-F.de)/4, j=d<0?P.length-1-k:k, i=Math.floor(j); via.linea=S[i]+(S[i+1]-S[i])*(j-i); }
       for(let k=0;k<n;k++){ const c=l[k%l.length], i=van.length, h=(Math.imul(i+31,1597334677)>>>0)/4294967296; col.set(c.color).addScalar(2);
         van.push({ via:vias[d], d, vel, s0:(k+.5+(h-.5)*.5)*largo/n, fase:h*40, tipo:tipoDe(c,i+(k>=l.length?500:0)), color:col.clone(), m:new THREE.Matrix4(), s:0, v:vel, u:0 }); const o=van.at(-1); o.s=(o.s0+largo)%largo; o.media=(TIPOS[o.tipo]||TIPOS.compacto).L/2; o.turno=vias[d].fila.push(o); } }
     const tope={}; for(const o of van) tope[o.tipo]=(tope[o.tipo]||0)+1;

@@ -304,7 +304,7 @@ export function crearEntorno(ctx){
   crearFachadaOriental({MED,MT,pon,caja,std,baranda});
   const ESTACIONES=MED.estacion?.modulos??[[80,122],[150,196]]; const estacion=crearEstacion({world,MED,enAv,noche,modulos:ESTACIONES,basico}); if(!estacion) for(const [x0,x1] of ESTACIONES){ const [ax,az,a]=enAv((x0+x1)/2,0), l=(x1-x0)*1.08; pon(MT.blanco,caja(l,.35,5.6,ax,4.4,az,-a)); pon(MT.vidrio,caja(l-2,2.4,3.4,ax,2.3,az,-a)); pon(MT.claro,caja(l,1,4,ax,.5,az,-a)); }
   const poste=(x,z,h,ang,brazo=2.2)=>{ pon(MT.metal,new THREE.CylinderGeometry(.07,.13,h,6).translate(x,h/2,z)); const c=Math.cos(ang),s2=Math.sin(ang); pon(MT.metal,caja(brazo,.08,.08,x+c*brazo/2,h,z+s2*brazo/2,-ang)); pon(MT.blanco,caja(.7,.12,.28,x+c*brazo,h-.03,z+s2*brazo,-ang)); luces.push(x+c*brazo,h-.2,z+s2*brazo); };
-  for(let x=-220;x<=410;x+=28) for(const d of [-18,18]){ const [px,pz,a]=enAv(x+(d>0?14:0),d); poste(px,pz,9.5,a-Math.sign(d)*Math.PI/2); }
+  for(let x=-220;x<=410;x+=28) for(const d of [-15.6,15.6]){ const [px,pz,a]=enAv(x+(d>0?14:0),d); poste(px,pz,9.5,a-Math.sign(d)*Math.PI/2); }
   const DC=MED.dollarcity; for(let x=-220;x<=410;x+=32) poste(DC&&Math.abs(x-DC.x)<DC.ancho/2?DC.x-DC.ancho/2-1:x,-139,8,Math.PI/2); for(let z=-280;z<50;z+=34) poste(-135.5,z,8,Math.PI);
   for(const [z,x] of [[-86,-103],[-60,-119],[62,-101],[40,-119],[-70,112],[-20,112],[30,112],[110,80],[130,88],[-122,40],[-122,75],[150,125]]) poste(x,z,9,rnd()*TAU,1.2);
 
@@ -333,7 +333,7 @@ export function crearEntorno(ctx){
   for(let a=150;a<262;a+=7){ const r=77+rnd()*3, H=4+rnd()*3.5; cerca.push([TOROS.x+Math.cos(a*DEG)*r,TOROS.z+Math.sin(a*DEG)*r,H,H*1.2]); }
   const libreT=(x,z)=>Math.hypot(x-TOROS.x,z-TOROS.z)>80&&Math.hypot(x-352,z-138)>88&&dAv(x,z)<-28;
   bosque(20,235,205,415,130,10,libreT); bosque(-126,-70,186,235,10,8); bosque(-118,58,338,362,34,9); bosque(30,62,205,330,22,9,libreT);
-  for(let x=-215;x<405;x+=9) if(rnd()<.62&&!(x>68&&x<205)){ rnd(); const [px,pz]=enAv(x,-20.4); const H=(4+rnd()*3)*.24; cerca.push([px,pz,H,H*1.35]); }   // arbustos bajos junto a la reja: en el corredor de los buses no hay árboles
+  for(let x=-215;x<405;x+=9) if(rnd()<.62&&!(x>68&&x<205)){ rnd(); const [px,pz]=enAv(x,-20.7); const H=(4+rnd()*3)*.2; cerca.push([px,pz,H,H*1.05]); }   // arbustos bajos junto a la reja: en el corredor de los buses no hay árboles
 
   /* ============================ barrio ============================ */
   const casas=[], techosA=[], techosP=[], edif=[], ptsCasa=[];
@@ -407,11 +407,9 @@ export function crearEntorno(ctx){
     for(let i=0;i<5;i++) L.push([-102-i*3.1,30.5,Math.PI/2]); for(let i=0;i<8;i++) L.push([-80-(7-i)*1.15,56+i*2.9,.15]);
     for(let i=0;i<9;i++) if(rnd()<.8) L.push([-115+i*2.5+1,54+i*1.9,.6]);
     const enCalle=L.length;
-    for(const d of [-14.6,-11.4,-8.1,8.1,11.4,14.6]) for(let x=-215;x<405;x+=10+rnd()*38){ const [px,pz,a]=enAv(x,d); L.push([px,pz,-a+(d<0?Math.PI:0),d,x]); }   // por la derecha
+    const [C1,C2]=MED.avenida.carriles; for(const [d,sobra] of [[-C2,1],[-C2],[-C1],[C1],[C2],[C2,1]]) for(let x=-215;x<405;x+=10+rnd()*38){ const [px,pz,a]=enAv(x,d); L.push([px,pz,-a+(d<0?Math.PI:0),d,sobra]); }   // por la derecha, en dos carriles; los que sobran solo le dan variedad al tráfico
     for(let x=-215;x<405;x+=14+rnd()*50) L.push([x,-133+(rnd()<.5?2.1:-2.1),rnd()<.5?0:Math.PI]); for(let z=-280;z<40;z+=16+rnd()*40) L.push([-142+(rnd()<.5?2.2:-2.2),z,Math.PI/2]);
-    // el carril derecho hacia el occidente es donde para el bus: ahí quedan unos pocos carros quietos, sin tapar los pasos de cebra; los demás circulan
-    let k=0; const V=MED.trafico, quieto=(d,x)=>d===-14.6&&k++%4===0&&Math.abs(x-56)>16&&!(x>56&&x<79)&&!(x>206&&x<229);
-    const lista=L.map(([x,z,a,d,ax],i)=>{ const c=paint[(rnd()*paint.length)|0], taxi=c==='#d9b21c'; return { x, z, a, color:taxi?'#f2b705':c, taxi, via:d!==undefined&&V&&!quieto(d,ax)?(d===-14.6?(k%2?-8.1:-11.4):d):0, marcha:i>=enCalle&&!(V&&d===-14.6) }; });
+    const V=MED.trafico, lista=L.map(([x,z,a,d,sobra],i)=>{ const c=paint[(rnd()*paint.length)|0], taxi=c==='#d9b21c'; return { x, z, a, color:taxi?'#f2b705':c, taxi, via:d!==undefined&&V?d:0, marcha:i>=enCalle, sobra }; }).filter(c=>V||!c.sobra);
     const dc=crearDollarcity({world,MED,noche,basico}); if(dc) dc.carros.forEach(([x,z,a],i)=>lista.push({x,y:.07,z,a,color:['#c4c7c9','#eceded','#e8e8e6'][i]}));
     carros=crearCarros({world,lista,noche,liviano,basico,enAv,trafico:V,semaforo});
     const bus=(x,z,a,c1,c2)=>{ const p=(m,g)=>{ g.rotateY(a); g.translate(x,0,z); pon(m,g); }; p(std({color:c1,roughness:.4}),new THREE.BoxGeometry(11.5,2.7,2.5).translate(0,1.85,0)); p(MT.vidrio,new THREE.BoxGeometry(10.8,.95,2.54).translate(0,2.35,0)); p(std({color:c2,roughness:.4}),new THREE.BoxGeometry(11.54,.5,2.53).translate(0,.95,0)); for(const u of [-3.7,3.6]) p(MT.negro,new THREE.BoxGeometry(.95,.95,2.56).translate(u,.48,0)); };

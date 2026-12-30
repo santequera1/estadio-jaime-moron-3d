@@ -70,9 +70,9 @@ export function crearMotos({world, MED, enAv, noche, carros, transcaribe, semafo
   const K=MED.motos, F=MED.trafico; if(!K||!F) return null;
   const g=new THREE.Group(); g.name='motos'; world.add(g); const huecos=MED.estacion?.separadores?.libres??[], az=(a,b)=>a+Math.random()*(b-a), uno=l=>l[Math.floor(Math.random()*l.length)];
   const N=Math.round(K.cantidad*(basico?.3:liviano?.55:1)), motos=[], buses=transcaribe?.andan??[], van=carros?.van??[];
-  // por la raya entre dos carriles. Hacia el occidente no se usa la de afuera: ahí está el bus parado
-  const raya=s=>s>0&&Math.random()<.45?13:9.75;
-  for(let i=0;i<N;i++){ const s=i%2?1:-1, solo=Math.random()<K.por_solobus, base=raya(s); motos.push({ s, x:F.de+((i>>1)+.5+az(-.3,.3))*(F.a-F.de)/Math.ceil(N/2), base, solo, d:solo?SOLO:base, m:0, v:12, vel:az(...K.velocidad), afan:Math.random()<K.se_pasan_el_rojo, ac:az(2.4,3.8), fase:az(0,40), rol:0, hueco:-1, tipo:uno([0,0,1,1,2,3,3]),
+  const [C1,C2]=MED.avenida.carriles, RAYA=(C1+C2)/2, AFUERA=MED.avenida.borde-.88;   // por la raya entre los dos carriles, o pegada al andén
+  const raya=()=>Math.random()<.4?AFUERA:RAYA;
+  for(let i=0;i<N;i++){ const s=i%2?1:-1, solo=Math.random()<K.por_solobus, base=raya(); motos.push({ s, x:F.de+((i>>1)+.5+az(-.3,.3))*(F.a-F.de)/Math.ceil(N/2), base, solo, d:solo?SOLO:base, m:0, v:12, vel:az(...K.velocidad), afan:Math.random()<K.se_pasan_el_rojo, ac:az(2.4,3.8), fase:az(0,40), rol:0, hueco:-1, tipo:uno([0,0,1,1,2,3,3]),
     pinta:new THREE.Color(uno(['#b3151b','#b3151b','#15181c','#15181c','#1d3f8f','#d9dcdd','#e06a12','#2a2d31','#c9b21b','#0f6b4a'])), ropa:[new THREE.Color(uno(['#e9e6df','#c4231f','#1f3f7d','#e8c21c','#2b2f33','#3f7f56','#d77a2a','#7fa8c9','#111315'])),new THREE.Color(uno(['#2b3a55','#1c2433','#4a5a70','#26282b','#7a6a52']))], casco:uno([.03,.03,.03,.75,.75,.35]), p:V(), Q:new THREE.Quaternion(), e:1 }); }
 
   /* un solo material: cada moto trae su pintura, su camisa, su pantalón y su casco */
@@ -95,11 +95,11 @@ export function crearMotos({world, MED, enAv, noche, carros, transcaribe, semafo
     /* 1. por dónde quiere ir */
     const h=paso(o); if(!h) o.hueco=-1; else if(o.hueco!==h[0]&&o.v>1.5){   // al llegar al hueco decide si se cambia de lado; mientras no esté despejado, lo sigue intentando
       if(o.quiere!==h[0]*2+1&&o.quiere!==h[0]*2+2) o.quiere=Math.random()<K.por_solobus?h[0]*2+1:h[0]*2+2; const alSolo=o.quiere%2===1;
-      if(alSolo===o.solo) o.hueco=h[0]; else { const falta=Math.abs(D-(alSolo?ORILLA:7.6))/.5+2.6, libre=!suyos.some(c=>Math.abs(c.d)<Math.max(D,8.2)+1.2&&(c.u-o.x)*o.s<7&&(c.u-o.x)*o.s>-6.4-Math.max(0,c.v-o.v)*2.4)&&!(alSolo&&busCerca(o,22,12))&&!mias.some(p=>p!==o&&p.solo===alSolo&&Math.abs(Math.abs(p.d)-9.75)<(alSolo?99:2)&&(p.x-o.x)*o.s<4&&(p.x-o.x)*o.s>-4.5-Math.max(0,p.v-9)*2);
-        if(h[2]>falta&&libre&&!(rojo&&espera<9)){ o.solo=alSolo; if(!alSolo) o.base=9.75; o.hueco=h[0]; o.puesto=0; } } }
+      if(alSolo===o.solo) o.hueco=h[0]; else { const falta=Math.abs(D-(alSolo?ORILLA:7.6))/.5+2.6, libre=!suyos.some(c=>Math.abs(c.d)<Math.max(D,8.2)+1.2&&(c.u-o.x)*o.s<7&&(c.u-o.x)*o.s>-6.4-Math.max(0,c.v-o.v)*2.4)&&!(alSolo&&busCerca(o,22,12))&&!mias.some(p=>p!==o&&p.solo===alSolo&&Math.abs(Math.abs(p.d)-RAYA)<(alSolo?99:2)&&(p.x-o.x)*o.s<4&&(p.x-o.x)*o.s>-4.5-Math.max(0,p.v-9)*2);
+        if(h[2]>falta&&libre&&!(rojo&&espera<9)){ o.solo=alSolo; if(!alSolo) o.base=RAYA; o.hueco=h[0]; o.puesto=0; } } }
     /* 2. el semáforo: los afanados se lo pasan; los demás se adelantan hasta la cebra, frente a los carros */
     const falta=espera;
-    if(rojo&&!o.solo&&falta<14&&!o.puesto){ const op=o.base>12?[14.6,13]:[8.1,11.4,9.75]; o.puesto=op.find(k=>!mias.some(p=>p!==o&&p.puesto===k))||0; }
+    if(rojo&&!o.solo&&falta<14&&!o.puesto){ const op=o.base>C2?[C2,AFUERA]:[C1,C2,RAYA]; o.puesto=op.find(k=>!mias.some(p=>p!==o&&p.puesto===k))||0; }
     if(!rojo) o.puesto=0;
     const fila=o.solo&&(rojo||busCerca(o,40,60)); let meta=o.solo?(fila?ORILLA:SOLO+.35*Math.sin(o.x*.03+o.fase)):o.puesto&&falta<3.4?o.puesto:o.base+.12*Math.sin(o.x*.05+o.fase);
     // mientras no termina el separador, no lo pisa; y no se le tira encima a la que lleva al lado
@@ -115,7 +115,7 @@ export function crearMotos({world, MED, enAv, noche, carros, transcaribe, semafo
     /* 4. avanza y dobla: solo se corre de lado si va andando, y se acuesta en la curva */
     const e=o.v*dt, k=o.puesto?.75:.62, quiere=Math.max(-k,Math.min(k,(meta-D)*.45)), m0=o.m; o.m+=(quiere-o.m)*Math.min(1,e*.75); o.d=o.s*Math.max(4,D+o.m*e); const a=enAv(o.x,0)[2]; o.x+=o.s*e*Math.cos(a)/Math.sqrt(1+o.m*o.m);
     const lado=e>1e-4?(o.m-m0)/e*o.v*o.v/9.8:0; o.rol+=(Math.max(-.42,Math.min(.42,lado*1.1))-o.rol)*Math.min(1,dt*6);
-    if(o.x>F.a||o.x<F.de){ o.x=o.s>0?F.de:F.a; o.base=raya(o.s); o.solo=Math.random()<K.por_solobus; o.d=o.s*(o.solo?SOLO:o.base); o.m=0; o.hueco=-1; o.quiere=0; o.puesto=0; } }
+    if(o.x>F.a||o.x<F.de){ o.x=o.s>0?F.de:F.a; o.base=raya(); o.solo=Math.random()<K.por_solobus; o.d=o.s*(o.solo?SOLO:o.base); o.m=0; o.hueco=-1; o.quiere=0; o.puesto=0; } }
 
   const M4=new THREE.Matrix4(), fr=new THREE.Frustum(), bola=new THREE.Sphere(V(),2), qr=new THREE.Quaternion(), X=V(1,0,0), tam=V(), radio=basico?24:liviano?34:42;
   function anima(dt,cam){ t+=dt;
