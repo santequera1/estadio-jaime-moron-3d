@@ -1734,7 +1734,9 @@ async function boot(){
   }
   // lo ya armado le encarga sus sombreadores a la tarjeta gráfica, que los prepara mientras se arma lo siguiente: en los celulares,
   // prepararlos todos en el primer cuadro tardaba varios segundos. Antes van el cielo (sus reflejos cambian los sombreadores) y las luces
-  const encarga=()=>{ try{ renderer.setRenderTarget(BASICO?null:rt); renderer.compile(scene,camera); renderer.getContext().flush(); }catch(e){} renderer.setRenderTarget(null); };
+  // En la computadora solo ayudó en el modo básico; ?precompilar=1 o =0 lo fuerza, para comparar en un celular
+  const precompila=QS.has('precompilar')?QS.get('precompilar')!=='0':BASICO;
+  const encarga=()=>{ if(!precompila) return; try{ renderer.setRenderTarget(BASICO?null:rt); renderer.compile(scene,camera); renderer.getContext().flush(); }catch(e){} renderer.setRenderTarget(null); };
   applyTod('dia');
   L=MED.ovalo.media_recta; await step('Pintando la cancha…',20); buildPitch();
   await step('Colocando el techo de la occidental…',35); setupRoof(roofGltf); buildLona();
