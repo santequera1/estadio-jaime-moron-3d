@@ -1267,9 +1267,9 @@ function enfocarPantalla(){ // [punto, fov] para que la pantalla quede a buen ta
 function goPlaza(punto){
   const pl=entorno?.plaza, ojo=pl&&pl.sitio(punto??pl.puestos[puesto%pl.puestos.length]); if(!ojo) return false;
   state.mode='dentro'; state.lugar='plaza'; updateModeUI();
-  const deFrente=ojo.clone().sub(cine.centro).dot(cine.frente)>3, enTarima=ojo.distanceTo(cine.centro)<11.5&&ojo.y>2.5;   // parado en la tarima se mira al público
+  const deFrente=ojo.clone().sub(cine.centro).dot(cine.frente)>3, enTarima=ojo.distanceTo(cine.centro)<11.5&&ojo.y>MED.plaza_de_toros.piso_ruedo+2.5;   // parado en la tarima se mira al público
   const antes=camera.position.clone(); camera.position.copy(ojo); let [c,f]=enfocarPantalla(); camera.position.copy(antes);
-  const p=MED.plaza_de_toros.centro; if(enTarima||!deFrente){ c=enTarima?new THREE.Vector3(p[0],4,p[1]).addScaledVector(cine.frente,20):new THREE.Vector3(p[0],3,p[1]); f=62; }
+  const p=MED.plaza_de_toros.centro, y0=MED.plaza_de_toros.piso_ruedo; if(enTarima||!deFrente){ c=enTarima?new THREE.Vector3(p[0],y0+4,p[1]).addScaledVector(cine.frente,20):new THREE.Vector3(p[0],y0+3,p[1]); f=62; }
   const q=quatLooking(ojo,c); targetFov=f; flyTo(ojo,q,()=>{ setLookFromQuat(q); }); return true;
 }
 function orbita(){ return state.mode==='aerial'||state.mode==='lugar'; }   // la cámara gira alrededor de un punto

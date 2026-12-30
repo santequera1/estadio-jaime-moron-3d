@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crearDollarcity } from './dollarcity.js';
 import { crearRejas } from './rejas.js';
-import { crearPlazaToros } from './plaza-toros.js';
+import { crearPlazaToros, huecoPlaza } from './plaza-toros.js';
 import { crearAccesoNorte } from './acceso-norte.js';
 import { crearCostillas } from './costillas.js';
 import { crearFachadaSur } from './fachada-sur.js';
@@ -152,7 +152,7 @@ export function crearEntorno(ctx){
     poli([[-5,150],[-1,158],[7,148],[13,138],[6,132],[0,140],[-6,142]],'#3f86bd');
     poli([[-117,114],[-117,126],[-103,126],[-103,114]],'#cf8f35'); disco(-110,120,4,'#a93a3a'); poli([[-117,106],[-117,113],[-90,121],[-88,108]],'#356b43');
     // plaza de toros: anillo interior de circulación
-    disco(TOROS.z,TOROS.x,76,'#8f8577'); disco(TOROS.z,TOROS.x,69.5,'#a8a092');
+    disco(TOROS.z,TOROS.x,79,'#8f8577'); disco(TOROS.z,TOROS.x,72,'#a8a092');
     trazo([[156,92],[176,150],[192,205],[196,240]],13,'#94604f');
     // pista de atletismo (eje a 45°)
     const cap=(R,f)=>trazo([[ATL.z-34*cosA*1.41,ATL.x-34*cosA*1.41],[ATL.z+34*cosA*1.41,ATL.x+34*cosA*1.41]],R*2,f); g.lineCap='round';
@@ -181,10 +181,10 @@ export function crearEntorno(ctx){
     // manchas, parches y desgaste
     for(let i=0;i<900;i++){ const x=rnd()*PX,y=rnd()*PX,r=(1+rnd()*7)*s; const gr=g.createRadialGradient(x,y,0,x,y,r); const t=rnd()<.6?'40,36,30':'205,196,176'; gr.addColorStop(0,`rgba(${t},${.05+rnd()*.13})`); gr.addColorStop(1,`rgba(${t},0)`); g.fillStyle=gr; g.fillRect(x-r,y-r,2*r,2*r); }
     ensuciar(g,PX,PX,0.3,8,41,16);
-    const t=tex(c,false,16), geo=new THREE.BufferGeometry(), a=X0,b=X0+LADO,z0=Z0,z1=Z0+LADO, y=-.03;
-    geo.setAttribute('position',new THREE.Float32BufferAttribute([a,y,z0, a,y,z1, b,y,z1, b,y,z0],3));
-    geo.setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3));
-    geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2)); geo.setIndex([0,1,2,0,2,3]);
+    // plano con un hueco: el ruedo y el patio de servicio de la plaza de toros están más abajo que el piso. uv(x,z) -> [u,v]
+    const conHueco=(a,b,z0,z1,hueco,uv)=>{ const f=new THREE.Shape([[a,z0],[b,z0],[b,z1],[a,z1]].map(p=>new THREE.Vector2(...p))); f.holes.push(new THREE.Path(hueco.map(p=>new THREE.Vector2(...p))));
+      const g=new THREE.ShapeGeometry(f), p=g.attributes.position, n=g.attributes.normal, t=g.attributes.uv, k=g.index; for(let i=0;i<p.count;i++){ const x=p.getX(i), z=p.getY(i); t.setXY(i,...uv(x,z)); p.setXYZ(i,x,0,z); n.setXYZ(i,0,1,0); } for(let i=0;i<k.count;i+=3){ const q=k.getX(i+1); k.setX(i+1,k.getX(i+2)); k.setX(i+2,q); } return g; };
+    const t=tex(c,false,16), geo=conHueco(X0,X0+LADO,Z0,Z0+LADO,huecoPlaza(MED.plaza_de_toros),(x,z)=>[(z-Z0)/LADO,(x-X0)/LADO]); geo.translate(0,-.03,0);
     const m=new THREE.Mesh(geo,std({map:t,roughness:.96})); m.receiveShadow=true; m.name='suelo'; world.add(m);
 
     // lo que queda lejos: textura de barrio que se pierde en la bruma
@@ -193,7 +193,7 @@ export function crearEntorno(ctx){
     for(let i=0;i<2600;i++){ h.fillStyle=`rgba(${40+r()*22},${58+r()*22},${30+r()*12},.92)`; h.beginPath(); h.arc(r()*1024,r()*1024,3+r()*8,0,TAU); h.fill(); }
     ensuciar(h,1024,1024,0.35,3,91,14);
     const tl=tex(c2,true,16); tl.repeat.set(80,80);
-    const lejos=new THREE.Mesh(new THREE.PlaneGeometry(36000,36000),std({map:tl})); lejos.rotation.x=-Math.PI/2; lejos.position.y=-.5; world.add(lejos);
+    const H=18000, q=90, lejos=new THREE.Mesh(conHueco(-H,H,-H,H,[[-q,-q],[-q,q],[q,q],[q,-q]].map(([i,j])=>[TOROS.x+i,TOROS.z+j]),(x,z)=>[(x+H)/2/H,(H-z)/2/H]),std({map:tl})); lejos.position.y=-.5; world.add(lejos);
   })();
 
   /* ============================ cerramiento del estadio ============================ */
@@ -392,7 +392,7 @@ export function crearEntorno(ctx){
   if(liviano) world.children.forEach(o=>{ if(o.material===mHoja) o.receiveShadow=false; });   // liviano: las hojas no calculan sombra encima (la copa ya es más oscura abajo); sí la echan al piso
   // palmas junto a la plaza de toros
   { const fr=[]; for(let i=0;i<13;i++){ const g=new THREE.PlaneGeometry(1,1,2,7).toNonIndexed(), p=g.attributes.position; for(let k=0;k<p.count;k++){ const u=p.getX(k), v=p.getY(k)+.5; p.setXYZ(k,u*1.1*(1-v*.8),1.1*v-2.3*v*v-Math.abs(u)*.5,v*3.4); } g.rotateX(-(i%3)*.28); g.rotateY(i/13*TAU+rnd()*.3); fr.push(g); }
-    const cg=mergeGeometries(fr); cg.computeVertexNormals(); const pal=[[108,62],[104,74],[111,50],[106,108],[112,122],[118,40],[150,12],[160,18],[172,8],[140,165]], tr=new THREE.CylinderGeometry(.16,.26,1,7).translate(0,.5,0);
+    const cg=mergeGeometries(fr); cg.computeVertexNormals(); const pal=[[108,62],[104,74],[111,50],[107.2,107.5],[112,122],[118,40],[150,12],[160,18],[172,8],[140,165]], tr=new THREE.CylinderGeometry(.16,.26,1,7).translate(0,.5,0);
     inst(tr,std({color:'#83786a'}),pal,(im,[x,z],i)=>im.setMatrixAt(i,matriz.compose(V(x,0,z),cuat.identity(),V(1,9+(i%4),1)))); inst(cg,std({color:'#4c6b2c',side:THREE.DoubleSide}),pal,(im,[x,z],i)=>im.setMatrixAt(i,matriz.compose(V(x,9+(i%4),z),cuat.setFromAxisAngle(uy,i),V(1,1,1)))); }
 
   /* ============================ carros ============================ */
