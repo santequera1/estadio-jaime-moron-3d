@@ -74,5 +74,5 @@ export function crearPantalla({malla, camera, capa, cambio, aviso}){
 // lo que se ve sin video
 function texReposo(){ const c=document.createElement('canvas'); c.width=1280; c.height=720; const g=c.getContext('2d'), d=g.createLinearGradient(0,0,1280,720); d.addColorStop(0,'#3b0f1c'); d.addColorStop(.55,'#7d2226'); d.addColorStop(1,'#c4622f'); g.fillStyle=d; g.fillRect(0,0,1280,720);
   g.fillStyle='rgba(0,0,0,.22)'; for(let k=0;k<9;k++){ const x=k*142+71; g.beginPath(); g.moveTo(x-52,720); g.lineTo(x-52,590); g.arc(x,590,52,Math.PI,0); g.lineTo(x+52,720); g.fill(); }
-  g.textAlign='center'; g.fillStyle='#fff'; g.font='900 118px Archivo, Arial, sans-serif'; g.fillText('PLAZA DE TOROS',640,300,1160); g.font='700 50px Archivo, Arial, sans-serif'; g.fillStyle='#ffd98a'; g.fillText('Cartagena de Indias',640,376);
+  g.textAlign='center'; g.fillStyle='#fff'; g.font='900 118px Archivo, Arial, sans-serif'; g.fillText('PLAZA DE TODOS',640,300,1160); g.font='700 50px Archivo, Arial, sans-serif'; g.fillStyle='#ffd98a'; g.fillText('Cartagena de Indias',640,376);
   g.fillStyle='rgba(255,255,255,.85)'; g.font='600 34px Archivo, Arial, sans-serif'; g.fillText('Toca la pantalla para poner un video',640,480); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; }
