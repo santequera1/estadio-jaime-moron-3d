@@ -362,7 +362,7 @@
   <button id="foldBtn" title="Recoger la barra" aria-label="Recoger la barra" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
 </div>
 <div id="ajPop" class="glass info-pop ajustes hidden">
-  <label class="interruptor"><span>El Transcaribe explota<small>Al tocar el bus parado</small></span><input type="checkbox" role="switch" id="ajExplota" checked></label>
+  <label class="interruptor"><span>El Transcaribe explota<small>Al tocar el bus parado. Apagado, ese bus no sale</small></span><input type="checkbox" role="switch" id="ajExplota" checked></label>
 </div>
 <div id="infoPop" class="glass info-pop hidden">
   <a href="https://github.com/santequera1/estadio-jaime-moron-3d" target="_blank" rel="noopener" title="Código en GitHub" aria-label="Código en GitHub"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
@@ -1220,8 +1220,8 @@ const LUGARES={
   dollarcity:{ nombre:'Dollarcity', obj:()=>scene.getObjectByName('dollarcity'), vista:()=>{ const d=MED.dollarcity; return encuadre(new THREE.Vector3(d.x,1.5,d.z_fachada-d.fondo/2), 0, 1, 16, 13, camera.aspect<1?.55:.33, [18,160,1.25], d.fondo/2, 40); } },
   plaza:{ nombre:'Plaza de Todos', obj:()=>scene.getObjectByName('plaza-toros'), vista:()=>{ const p=MED.plaza_de_toros; return encuadre(new THREE.Vector3(p.centro[0],5,p.centro[1]), .8, .6, p.radio*2.9, p.radio*1.5, .5, [26,230,1.42]); } },
   // hay varios buses: se mira el que se tocó, de frente y por el lado de las puertas
-  transcaribe:{ nombre:'Bus de Transcaribe', obj:()=>scene.getObjectByName('transcaribe'), vista:p=>{ const l=scene.getObjectByName('transcaribe').children.filter(o=>o.isMesh); if(p) busVisto=l.reduce((a,b)=>b.position.distanceTo(p)<a.position.distanceTo(p)?b:a);
-    const b=busVisto??=l[0], anda=b.userData.anda, d=new THREE.Vector3(1,0,anda?.12:.5).applyQuaternion(b.quaternion); busAntes.copy(b.position); busCentro=b.position.clone().setY(1.6); const sd=explota()&&entorno.transcaribe.averia?.bus===b;
+  transcaribe:{ nombre:'Bus de Transcaribe', obj:()=>scene.getObjectByName('transcaribe'), vista:p=>{ const l=scene.getObjectByName('transcaribe').children.filter(o=>o.isMesh&&o.visible); if(p) busVisto=l.reduce((a,b)=>b.position.distanceTo(p)<a.position.distanceTo(p)?b:a);
+    const b=busVisto=busVisto?.visible?busVisto:l[0], anda=b.userData.anda, d=new THREE.Vector3(1,0,anda?.12:.5).applyQuaternion(b.quaternion); busAntes.copy(b.position); busCentro=b.position.clone().setY(1.6); const sd=explota()&&entorno.transcaribe.averia?.bus===b;
     if(sd) return encuadre(busCentro.setY(2.7), ...(d.set(1,0,.32).applyQuaternion(b.quaternion),[d.x,d.z]), 8.5, 11, .07, [6,70,1.5], 3);   // el que se daña: más lejos, para que quepa el humo
     return encuadre(busCentro, d.x, d.z, 8.5, anda?10:6.6, anda?.42:.16, [6,70,1.5], 3); } }   // el que anda se mira desde más alto: la cámara va con él y así pasa por encima de los árboles
 };
@@ -1471,7 +1471,11 @@ for(const [b,g] of GLOBOS) $(b).onclick=()=>{ const p=$(g), era=!p.classList.con
 /* el Transcaribe que explota: se apaga en Ajustes (queda guardado en ese navegador), con ?presentacion en el enlace, que además quita el botón, o para todos en medidas.json */
 const PRESENTACION=QS.has('presentacion'); if(PRESENTACION) $('ajBtn').remove();
 function explota(){ if(PRESENTACION) return false; let v=null; try{ v=localStorage.getItem('explota'); }catch{} return v===null?$('ajExplota').dataset.v!==undefined?$('ajExplota').dataset.v==='si':MED?.transcaribe?.explota!==false:v==='si'; }
-$('ajExplota').onchange=e=>{ const v=e.target.checked?'si':'no'; e.target.dataset.v=v; try{ localStorage.setItem('explota',v); }catch{} if(v==='no') entorno?.transcaribe?.averia?.arreglar(); toast(v==='si'?'Toca el bus parado y verás':'El Transcaribe ya no explota'); };
+$('ajExplota').onchange=e=>{ const v=e.target.checked?'si':'no'; e.target.dataset.v=v; try{ localStorage.setItem('explota',v); }catch{} if(v==='no') entorno?.transcaribe?.averia?.arreglar(); busParado(); toast(v==='si'?'Toca el bus parado y verás':'Se quitó el bus parado: ya no explota'); };
+// el bus parado solo está para dañarse (los de verdad van por el carril del Transcaribe): sin explosión no se ve ni se puede tocar
+function busParado(){ const b=entorno?.transcaribe?.averia?.bus, si=explota(); if(!b||b.visible===si) return;
+  b.visible=si; if(si) delete b.raycast; else b.raycast=()=>{}; sun.shadow.needsUpdate=true;
+  if(!si&&state.mode==='lugar'&&state.lugar==='transcaribe'&&busVisto===b) goAerial(); }
 $('infoPop').onclick=e=>{ if(e.target.closest('a')) setTimeout(cerrarInfo,0); };
 addEventListener('pointerdown',e=>{ if(!e.target.closest('#infoPop,#infoBtn,#ajPop,#ajBtn')) cerrarInfo(); });
 // recoger la barra derecha, que en pantallas pequeñas tapa bastante; se recuerda para la próxima visita
@@ -1747,7 +1751,7 @@ async function boot(){
   encarga();
   await step('Atornillando las sillas…',70); buildSeatMeshes(seatGltfs.map(g=>firstMesh(g.scene).geometry));
   await step('Encendiendo las torres…',82); buildLights(); buildScreens(); encarga();
-  await step('Construyendo los alrededores…',92); buildSurroundings(); crearCine();
+  await step('Construyendo los alrededores…',92); buildSurroundings(); crearCine(); busParado();
   fillSecSelect();
   const [code, mode] = (()=>{ const h=decodeURIComponent(location.hash.slice(1)); const p=h.split('/'); return p.length>=3?[p.slice(0,3).join('/'),p[3]]:[CONFIG.defaultSeat,null]; })();
   const id=findSeat(code) ?? findSeat(CONFIG.defaultSeat) ?? 0;
