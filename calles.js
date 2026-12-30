@@ -1,4 +1,4 @@
-// Pavimento de la avenida Pedro de Heredia y de las dos calles del estadio: asfalto gastado, losas de concreto del solobús, andenes de adoquín, sardinel y señales pintadas.
+// Pavimento de la avenida Pedro de Heredia y de las dos calles del estadio: asfalto gastado, losas de concreto del solobús, andenes de concreto gris claro, sardinel y señales pintadas.
 // Antes iba pintado en la imagen del suelo (16 cm por punto) y las líneas salían borrosas. Aquí cada franja tiene su textura, que se repite a lo largo.
 // Todo va en metros: u a lo largo de la avenida (hacia el oriente) y d a lo ancho (d>0 es la calzada que va al oriente).
 import * as THREE from 'three';
@@ -57,9 +57,9 @@ export function crearCalles({world,MED,enAv,std,lienzo,tex,ensuciar,semilla,basi
     for(const [d,k] of [[6.05,'#8b887f'],[.17,'#a39f95'],[BORDE-.78,'#86847e'],[RAYA,'#86847e']]) for(const s of [1,-1]) for(let i=0;i<(basico?60:210);i++){ q.globalAlpha=az(.25,.85); raya(q,az(0,L),s*d+az(-.1,.1),az(.04,.3),az(.02,.08),k); } q.globalAlpha=1;
     q.setTransform(1,0,0,1,0,0); ensuciar(q,N,N,.13,6,77,bajo?14:26); return tex(c,true,16); })();
 
-  /* ---- andén de adoquín con su sardinel: v 0 al borde de la calzada ---- */
-  const tAn=(()=>{ const n=basico?256:512, W=ANDEN-BORDE, L=8.4, [c,q]=lienzo(n), r=semilla(33), s=n/L; q.fillStyle='#75604f'; q.fillRect(0,0,n,n);
-    for(let j=0;j<W/.2;j++) for(let i=-1;i<L/.4;i++){ const x=i*.4+(j%2)*.2, k=r(), y=n-(j+1)*.2*s; q.fillStyle=`hsl(${13+k*9},${26+r()*12}%,${43+r()*11}%)`; for(const e of [0,L]) q.fillRect((x+e)*s+.6,y+.6,.4*s-1.2,.2*s-1.2); }
+  /* ---- andén de losas de concreto gris claro con su sardinel: v 0 al borde de la calzada ---- */
+  const tAn=(()=>{ const n=basico?256:512, W=ANDEN-BORDE, L=8.4, [c,q]=lienzo(n), r=semilla(33), s=n/L, e=Math.max(1,.03*s); q.fillStyle='#86827a'; q.fillRect(0,0,n,n);
+    for(let j=0;j<(W-.4)/1.4;j++) for(let i=0;i<L/1.4;i++){ const y=n-(.4+(j+1)*1.4)*s; q.fillStyle=`hsl(${36+r()*12},${4+r()*4}%,${65+r()*8}%)`; q.fillRect(i*1.4*s+e/2,y+e/2,1.4*s-e,1.4*s-e); }
     q.fillStyle='#b4afa3'; q.fillRect(0,n-.4*s,n,.4*s); q.fillStyle='rgba(50,46,40,.6)'; for(let u=0;u<L;u+=.8) q.fillRect(u*s,n-.4*s,1.5,.4*s); q.fillRect(0,n-.4*s,n,1.5);
     ensuciar(q,n,n,.22,4,35,16); return tex(c,true,8); })();
 
