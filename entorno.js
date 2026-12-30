@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crearDollarcity } from './dollarcity.js';
 import { crearRejas } from './rejas.js';
 import { crearPlazaToros, huecoPlaza } from './plaza-toros.js';
+import { crearCalles, suelosJuntoAvenida } from './calles.js';
 import { crearAccesoNorte } from './acceso-norte.js';
 import { crearCostillas } from './costillas.js';
 import { crearFachadaSur } from './fachada-sur.js';
@@ -126,6 +127,7 @@ export function crearEntorno(ctx){
   const zAv=x=>{ for(let i=0;i<AV.length-1;i++) if(x<=AV[i+1][0]) return lerp(AV[i][1],AV[i+1][1],(x-AV[i][0])/(AV[i+1][0]-AV[i][0])); return AV[AV.length-1][1]; };
   const dAv=(x,z)=>(z-zAv(x))*Math.cos(Math.atan((zAv(x+4)-zAv(x-4))/8));
   const enComplejo=(x,z)=>z>-143&&dAv(x,z)<24&&x>-152&&x<425;
+  const enAv=(x,d)=>{ const a=Math.atan((zAv(x+5)-zAv(x-5))/10); return [x-d*Math.sin(a), zAv(x)+d*Math.cos(a), a]; };   // punto de la avenida a d metros del eje, y su ángulo
   const TOROS={x:176,z:90,R:53};
   const ATL={z:-42,x:252};
   const cosA=Math.SQRT1_2;
@@ -182,9 +184,10 @@ export function crearEntorno(ctx){
     for(let i=0;i<900;i++){ const x=rnd()*PX,y=rnd()*PX,r=(1+rnd()*7)*s; const gr=g.createRadialGradient(x,y,0,x,y,r); const t=rnd()<.6?'40,36,30':'205,196,176'; gr.addColorStop(0,`rgba(${t},${.05+rnd()*.13})`); gr.addColorStop(1,`rgba(${t},0)`); g.fillStyle=gr; g.fillRect(x-r,y-r,2*r,2*r); }
     ensuciar(g,PX,PX,0.3,8,41,16);
     // plano con un hueco: el ruedo y el patio de servicio de la plaza de toros están más abajo que el piso. uv(x,z) -> [u,v]
-    const conHueco=(a,b,z0,z1,hueco,uv)=>{ const f=new THREE.Shape([[a,z0],[b,z0],[b,z1],[a,z1]].map(p=>new THREE.Vector2(...p))); f.holes.push(new THREE.Path(hueco.map(p=>new THREE.Vector2(...p))));
+    const conHueco=(borde,hueco,uv)=>{ const f=new THREE.Shape(borde.map(p=>new THREE.Vector2(...p))); if(hueco) f.holes.push(new THREE.Path(hueco.map(p=>new THREE.Vector2(...p))));
       const g=new THREE.ShapeGeometry(f), p=g.attributes.position, n=g.attributes.normal, t=g.attributes.uv, k=g.index; for(let i=0;i<p.count;i++){ const x=p.getX(i), z=p.getY(i); t.setXY(i,...uv(x,z)); p.setXYZ(i,x,0,z); n.setXYZ(i,0,1,0); } for(let i=0;i<k.count;i+=3){ const q=k.getX(i+1); k.setX(i+1,k.getX(i+2)); k.setX(i+2,q); } return g; };
-    const t=tex(c,false,16), geo=conHueco(X0,X0+LADO,Z0,Z0+LADO,huecoPlaza(MED.plaza_de_toros),(x,z)=>[(z-Z0)/LADO,(x-X0)/LADO]); geo.translate(0,-.03,0);
+    const t=tex(c,false,16), [norte,sur]=suelosJuntoAvenida(enAv,X0,X0+LADO,Z0,Z0+LADO), enImagen=(x,z)=>[(z-Z0)/LADO,(x-X0)/LADO];   // la avenida va aparte, en calles.js
+    const geo=mergeGeometries([conHueco(norte,huecoPlaza(MED.plaza_de_toros),enImagen),conHueco(sur,null,enImagen)]); geo.translate(0,-.03,0);
     const m=new THREE.Mesh(geo,std({map:t,roughness:.96})); m.receiveShadow=true; m.name='suelo'; world.add(m);
 
     // lo que queda lejos: textura de barrio que se pierde en la bruma
@@ -193,7 +196,7 @@ export function crearEntorno(ctx){
     for(let i=0;i<2600;i++){ h.fillStyle=`rgba(${40+r()*22},${58+r()*22},${30+r()*12},.92)`; h.beginPath(); h.arc(r()*1024,r()*1024,3+r()*8,0,TAU); h.fill(); }
     ensuciar(h,1024,1024,0.35,3,91,14);
     const tl=tex(c2,true,16); tl.repeat.set(80,80);
-    const H=18000, q=90, lejos=new THREE.Mesh(conHueco(-H,H,-H,H,[[-q,-q],[-q,q],[q,q],[q,-q]].map(([i,j])=>[TOROS.x+i,TOROS.z+j]),(x,z)=>[(x+H)/2/H,(H-z)/2/H]),std({map:tl})); lejos.position.y=-.5; world.add(lejos);
+    const H=18000, q=90, lejos=new THREE.Mesh(conHueco([[-H,-H],[H,-H],[H,H],[-H,H]],[[-q,-q],[-q,q],[q,q],[q,-q]].map(([i,j])=>[TOROS.x+i,TOROS.z+j]),(x,z)=>[(x+H)/2/H,(H-z)/2/H]),std({map:tl})); lejos.position.y=-.5; world.add(lejos);
   })();
 
   /* ============================ cerramiento del estadio ============================ */
@@ -287,9 +290,10 @@ export function crearEntorno(ctx){
     prisma([[-60,166],[-52,160],[6,214],[-2,223]],0,5.5,MT.bloque,MT.losa,4); prisma([[-105,360],[-105,366],[-8,372],[-8,365]],0,5,MT.claro,MT.losa,5);
   })();
 
+  const calles=crearCalles({world,MED,enAv,std,lienzo,tex,ensuciar,semilla,basico,liviano});
+
   /* ============================ avenida: estaciones, postes ============================ */
   const luces=[]; const posteG=[];
-  const enAv=(x,d)=>{ const a=Math.atan((zAv(x+5)-zAv(x-5))/10); return [x-d*Math.sin(a), zAv(x)+d*Math.cos(a), a]; };
   // la vía, de andén a andén: no se dibuja, solo está para poder tocarla y verla de cerca (LUGARES.avenida en index.html)
   { const p=[], I=[]; for(let x=-230;x<=410;x+=10) for(const d of [-16.5,16.5]){ const [px,pz]=enAv(x,d); p.push(px,.05,pz); } for(let i=0;i<p.length/6-1;i++) I.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setIndex(I); g.computeBoundingSphere();
@@ -425,7 +429,7 @@ export function crearEntorno(ctx){
 
   // las vías siguen más allá del suelo pintado
   { const cinta=(x0,x1,d0,d1,y,c,f=zAv)=>{ const pos=[]; for(let x=x0;x<x1;x+=20){ const e=Math.min(x+20,x1), z=q=>f(q); pos.push(...quad([x,y,z(x)+d1],[e,y,z(e)+d1],[e,y,z(e)+d0],[x,y,z(x)+d0])); } const m=new THREE.Mesh(deTriangulos(pos),std({color:c,side:THREE.DoubleSide})); m.receiveShadow=true; world.add(m); };
-    for(const [a,b] of [[-880,-230],[410,1090]]){ cinta(a,b,-25,25,-.2,'#7d665b'); cinta(a,b,-17.8,17.8,-.12,'#555453'); cinta(a,b,-6.2,6.2,-.08,'#827e75'); cinta(a,b,-6.2,-5.9,-.05,'#c9a22c'); cinta(a,b,5.9,6.2,-.05,'#c9a22c'); cinta(a,b,-4.3,4.3,-.12,'#545454',()=>-133); } }
+    for(const [a,b] of [[-880,-230],[410,1090]]){ cinta(a,b,-25,25,-.2,'#7d665b'); } }
 
   /* barrio lejano: cajas y copas mínimas que se pierden en la bruma */
   { const C=[], A=[]; for(let i=0;i<17000;i++){ const a=rnd()*TAU, d=590+Math.pow(rnd(),1.5)*1350, x=cx+Math.cos(a)*d, z=Math.sin(a)*d; if(z<-1250||cercaDe(x,z)||Math.abs(dAv(x,z))<24) continue; (i%5<3?C:A).push([Math.round(x/11)*11+rnd()*2,Math.round(z/15)*15+rnd()*3]); }
@@ -442,5 +446,5 @@ export function crearEntorno(ctx){
   for(let i=0;i<luces.length/3;i++) charco.setMatrixAt(i,matriz.compose(V(luces[i*3],.06,luces[i*3+2]),cuat.identity(),V(40,1,40))); charco.frustumCulled=false; world.add(charco);
   function tG2(){ const [c,g]=lienzo(128), q=g.createRadialGradient(64,64,0,64,64,64); q.addColorStop(0,'rgba(255,255,255,.5)'); q.addColorStop(.25,'rgba(255,255,255,.26)'); q.addColorStop(.55,'rgba(255,255,255,.07)'); q.addColorStop(.8,'rgba(255,255,255,.012)'); q.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=q; g.fillRect(0,0,128,128); return tex(c,false); }
   const halos=[brillo(luces,'#ffd9a0',7),brillo(ptsCasa,'#ffbf73',2.6),brillo(plaza.blancas,'#f4f6ff',6),brillo(plaza.calidas,'#ffa040',4.5)];
-  return { hora(P){ halos.forEach(o=>{ o.material.opacity=P.city; o.visible=P.city>0; }); charco.material.opacity=P.city>.9?.6:P.city*.25; charco.visible=P.city>0; }, telas:[...(rejas?rejas.telas:[]),...plaza.telas,...(transcaribe?transcaribe.telas:[]),...(carros?carros.telas:[]),...(motos?motos.telas:[]),...(estacion?estacion.telas:[])], estacion, transcaribe, carros, motos, semaforo, enAv, eventos:plaza.eventos, plaza, arboles:cerca.length+barrio.length, casas:casas.length };
+  return { hora(P){ halos.forEach(o=>{ o.material.opacity=P.city; o.visible=P.city>0; }); charco.material.opacity=P.city>.9?.6:P.city*.25; charco.visible=P.city>0; }, telas:[...calles.telas,...(rejas?rejas.telas:[]),...plaza.telas,...(transcaribe?transcaribe.telas:[]),...(carros?carros.telas:[]),...(motos?motos.telas:[]),...(estacion?estacion.telas:[])], estacion, transcaribe, carros, motos, semaforo, enAv, eventos:plaza.eventos, plaza, arboles:cerca.length+barrio.length, casas:casas.length };
 }

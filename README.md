@@ -171,6 +171,7 @@ Es un sitio estático: basta con servir la carpeta tal cual en cualquier hosting
 - `occidental-detalles.js`: entre la occidental baja y la alta, el muro con baranda, los descansos con escalera, los letreros de módulo y las barandas de los extremos.
 - `inflable.js`: la botella inflable de la terraza entre la oriental y la norte.
 - `dollarcity.js`: el Dollarcity que queda frente a la tribuna norte, cruzando la calle.
+- `calles.js`: el pavimento de la avenida y de las dos calles del estadio: asfalto gastado, losas del solobús, andenes con sardinel, cebras, flechas y letreros de SOLO BUS.
 - `transcaribe.js`: los buses de Transcaribe de la avenida: uno parado y los que andan por el carril central, padrones de 12 m y articulados de 18 m. Cuántos son, por dónde van y a qué velocidad se cambia en `medidas.json`.
 - `motos.js`: las motos de la avenida (de trabajo, con parrillero, deportiva y automática): se cuelan entre los carros, se adelantan en el semáforo y se meten al carril de Transcaribe. Cuántas son y qué tan imprudentes se cambia en `medidas.json`, bloque `motos`. Para verlas de cerca se toca la avenida o se elige Avenida en Vistas: la cámara baja a la calzada (en `entorno.js` la vía lleva una franja invisible que recibe el toque), y tocando otra parte de la vía avanza hasta allá sin girar.
 - `semaforo.js`: el semáforo de la cebra que queda detrás del bus parado; carros, buses y casi todas las motos lo respetan. Tiempos en `medidas.json`, bloque `semaforo`.
