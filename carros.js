@@ -157,7 +157,7 @@ function forma(tipo,fino,taxi){
 
 /* lista: { x, y, z, a (giro), color, marcha (en la calle: de noche con luces), via (carril por el que circula, en metros del eje de la avenida; 0 si está quieto) }.
    Devuelve anima(dt, cámara), que se llama en cada cuadro */
-export function crearCarros({world, lista:todos, noche, enAv, trafico, semaforo, aniso=8, liviano=false, basico=false}){
+export function crearCarros({world, lista:todos, noche, enAv, trafico, semaforo, lento=null, aniso=8, liviano=false, basico=false}){   // lento(x,sentido): hasta cuántos m/s van ahí (con ?trancon, junto al choque)
   const tx=pintar(basico?.5:1).map((c,i)=>{ const t=new THREE.CanvasTexture(c); if(i!==1) t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=basico?4:aniso; return t; });
   const mat=new THREE.MeshStandardMaterial({map:tx[0],roughnessMap:tx[1],metalnessMap:tx[1],roughness:1,metalness:1,emissiveMap:tx[2],emissive:'#ffffff',emissiveIntensity:0}); noche.push([mat,1.5]);
   // el color de cada carro solo tiñe la lata, no vidrios ni luces; a los que van por la calle se les suma 2 al color para saber que llevan luces
@@ -201,7 +201,7 @@ export function crearCarros({world, lista:todos, noche, enAv, trafico, semaforo,
     const piso=new THREE.InstancedMesh(plano,matS,van.length); piso.frustumCulled=false; piso.raycast=()=>{}; g.add(piso); telas.push(piso);
     const fr=new THREE.Frustum(), bola=new THREE.Sphere(new THREE.Vector3(),6), pos=new THREE.Vector3(), tam=new THREE.Vector3(); let t=0;
     // cada uno sigue al de adelante, frena con el semáforo y con la moto que se le atraviese
-    const maneja=(o,dt,motos)=>{ const f=o.via.fila, a=f[o.turno%f.length], w=o.vel*(1+.04*Math.sin(t*.25+o.fase)), sg=Math.sign(o.d); let g=1e9, va=0; const mira=(d,v)=>{ if(d<g){ g=d; va=v; } };
+    const maneja=(o,dt,motos)=>{ const f=o.via.fila, a=f[o.turno%f.length], sg=Math.sign(o.d), w=Math.min(o.vel*(1+.04*Math.sin(t*.25+o.fase)),lento?lento(o.u,sg):1e9); let g=1e9, va=0; const mira=(d,v)=>{ if(d<g){ g=d; va=v; } };
       if(a!==o) mira(((a.s-o.s+o.via.largo)%o.via.largo)-a.media-o.media,a.v); if(semaforo&&o.via.linea-o.s<120&&o.via.linea>o.s){ const x=semaforo.falta(o,o.u,sg,o.v,o.media+5.2); if(x<120) mira(x+2.2,0); }
       for(const p of motos) if(p.s===sg&&Math.abs(p.d-o.d)<1.38){ const x=(p.x-o.u)*sg; if(x>1&&x<60) mira(x-o.media-1.05,p.v); }
       const s=2.2+Math.max(0,o.v*1.05+o.v*(o.v-va)/4.2); let ac=1.8*(1-(o.v/w)**4-(s/Math.max(.3,g))**2); ac=Math.max(-7,ac); o.v=Math.max(0,o.v+ac*dt); if(g<.8) o.v=Math.min(o.v,va); return o.v*dt; };

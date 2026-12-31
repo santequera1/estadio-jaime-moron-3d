@@ -202,7 +202,7 @@ function geometria(L,W,H,basico,C){
 }
 
 /* enAv(x,d) da [x, z, ángulo] a d metros del eje de la avenida. Se conduce por la derecha: d>0 (sur) va al oriente y d<0 al occidente */
-export function crearTranscaribe({world, MED, enAv, noche, semaforo, estaciones=[], aniso=8, liviano=false, basico=false}){
+export function crearTranscaribe({world, MED, enAv, noche, semaforo, estaciones=[], trancon=null, aniso=8, liviano=false, basico=false}){
   const B=MED.transcaribe; if(!B) return null;
   const material=(L,art)=>{
   const dib=pintar(L,B.ancho,B.alto,basico||liviano?.5:1,art), lz=dib.lienzos.map((c,i)=>{ const t=new THREE.CanvasTexture(c); if(i!==1) t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=aniso; return t; });
@@ -219,7 +219,7 @@ export function crearTranscaribe({world, MED, enAv, noche, semaforo, estaciones=
     const piso=l=>new THREE.PlaneGeometry(l*1.18,B.ancho*1.75).rotateX(-Math.PI/2), mancha=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
     const sombra=(o,l)=>{ const p=new THREE.Mesh(piso(l),mancha); p.position.y=.05; p.raycast=()=>{}; o.receiveShadow=true; o.add(p); telas.push(p); };
     const mA=M.articulado_cada?material(18,true):null, gA=mA?ARTICULADO.map(c=>geometria(18,B.ancho,B.alto,basico,c)):null;
-    const largo=M.a-M.de; M.salidas.forEach(([x0,s])=>{ for(let i=0;i<M.por_sentido;i++){
+    const largo=M.a-M.de; (trancon?.salidas_bus??M.salidas).forEach(([x0,s])=>{ for(let i=0;i<M.por_sentido;i++){
       const art=mA&&i%M.articulado_cada===0, o=new THREE.Mesh(art?gA[0]:geo,art?mA:mat); sombra(o,art?9.9:B.largo); g.add(o);
       const cola=art?new THREE.Mesh(gA[1],mA):null; if(cola){ sombra(cola,6.6); o.add(cola); }
       andan.push(o); o.userData={cola,anda:true,s,x:M.de+((x0+i*largo/M.por_sentido-M.de)%largo+largo)%largo}; } });
@@ -228,12 +228,17 @@ export function crearTranscaribe({world, MED, enAv, noche, semaforo, estaciones=
   // junto a una estación el bus se abre hacia afuera para no rozarla; el resto del camino va pegado al centro, lejos de los árboles
   const carril=x=>{ let k=0; for(const [a,b] of estaciones) k=Math.max(k,suave((x-a+52)/28)*suave((b+52-x)/28)); return M.carril+(M.carril_estacion-M.carril)*k; };
   const pon=(o,x)=>enAv(x,o.userData.s*carril(x));
+  // con ?trancon: el de ese sentido se queda parado detrás del choque de motos, con el frente a 3,5 m; nunca lo pisa
+  const CH=trancon?.choque, alto=CH?{s:CH.sentido,x:(CH.sentido>0?CH.x[0]:CH.x[1])-CH.sentido*2.5}:null;
+  // y en el trancón, si una moto se le queda quieta en el camino, la espera
+  let motos=null; const deMotos=u=>{ let r=1e9; for(const m of motos) if(m.s===u.s){ const x=(m.x-u.x)*u.s-(u.cola?9:6)-1; if(x>-2&&x<45&&Math.abs(Math.abs(m.d)-carril(m.x))<1.28+.62) r=Math.min(r,Math.max(0,x-1.5)); } return r; };
   // frena al llegar a la estación, espera y arranca otra vez
   const ritmo=(u,dt)=>{ const p=M.paradas?.[u.s], d=p===undefined?1e9:(p-u.x)*u.s; u.v??=M.velocidad;
     if(u.espera>0){ u.espera-=dt; u.v=0; return; } if(d<-1||d>80) u.paso=false;
     let tope=u.paso||d<-1||d>80?M.velocidad:Math.min(M.velocidad,Math.sqrt(2*1.1*Math.max(d,0))+.15);
     // el semáforo, y nunca a menos de 45 m del bus de adelante
-    let r=semaforo?semaforo.falta(u,u.x,u.s,u.v,u.cola?10:7):1e9; for(const o of andan){ const x=(o.userData.x-u.x)*u.s; if(o.userData!==u&&o.userData.s===u.s&&x>0) r=Math.min(r,Math.max(0,x-45)); } if(r<80) tope=Math.min(tope,Math.sqrt(2*1.6*r)); u.v=Math.min(tope,u.v+1.1*dt); if(!u.paso&&d<.1&&d>-1){ u.paso=true; u.espera=M.espera; u.v=0; } };
+    let r=semaforo?semaforo.falta(u,u.x,u.s,u.v,u.cola?10:7):1e9; for(const o of andan){ const x=(o.userData.x-u.x)*u.s; if(o.userData!==u&&o.userData.s===u.s&&x>0) r=Math.min(r,Math.max(0,x-45)); }
+    if(alto&&u.s===alto.s){ const x=(alto.x-u.x)*u.s-(u.cola?10:7); if(x>-4) r=Math.min(r,Math.max(0,x)); } if(motos) r=Math.min(r,deMotos(u)); if(r<80) tope=Math.min(tope,Math.sqrt(2*1.6*r)); u.v=Math.min(tope,u.v+1.1*dt); if(!u.paso&&d<.1&&d>-1){ u.paso=true; u.espera=M.espera; u.v=0; } };
   const anima=dt=>{ for(const o of andan){ const u=o.userData; ritmo(u,dt); u.x+=u.s*u.v*dt*Math.cos(enAv(u.x,0)[2]); if(u.x>M.a) u.x-=M.a-M.de; else if(u.x<M.de) u.x+=M.a-M.de;
     const [x,z]=pon(o,u.x), [x1,z1]=pon(o,u.x+u.s*4), [x2,z2]=pon(o,u.x-u.s*4); o.position.set(x,0,z); const ry=o.rotation.y=Math.atan2(-(z1-z2),x1-x2);   // mira hacia donde va
     if(u.cola){ // el segundo cuerpo va enganchado en el centro del fuelle y su eje pisa por donde pasó el primero
@@ -242,5 +247,5 @@ export function crearTranscaribe({world, MED, enAv, noche, semaforo, estaciones=
   anima(0);
   // el primero de los parados es el que se daña al tocarlo
   const averia=B.buses.length?crearAveria({bus:g.children[0],grupo:g,largo:B.largo,noche,basico,liviano}):null;
-  world.add(g); return { grupo:g, anima:dt=>{ anima(dt); averia?.anima(dt); }, telas, averia, andan };
+  world.add(g); return { grupo:g, anima:dt=>{ anima(dt); averia?.anima(dt); }, telas, averia, andan, conMotos:l=>{ if(trancon) motos=l; } };
 }

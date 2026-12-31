@@ -1149,7 +1149,7 @@ function buildLona(){
 let entorno=null; const nocheMats=[];
 function accesosAnillo(){ const [a,b,c]=pieces; return {sNW:a.u0, sN0:a.u1, sN1:b.u0, sE0:b.u1-4, sE1:c.u0, sSW:c.u1}; }
 function buildSurroundings(){
-  entorno=crearEntorno({world, MED, lampMats, ledMats, sweep, sampleS, ovalF, arcF, shapeAt, noche:nocheMats, accesos:accesosAnillo(), liviano:LIVIANO, basico:BASICO});
+  entorno=crearEntorno({world, MED, lampMats, ledMats, sweep, sampleS, ovalF, arcF, shapeAt, noche:nocheMats, accesos:accesosAnillo(), trancon:QS.has('trancon'), liviano:LIVIANO, basico:BASICO});   // ?trancon: el choque de motos y muchas más motos, para grabar
 }
 
 /* ============================ estado y cámara ============================ */
@@ -1236,6 +1236,8 @@ LUGARES.avenida={ nombre:'Avenida Pedro de Heredia', obj:()=>scene.getObjectByNa
   if(p){ const [,z0,a0]=av(p.x,0); d=(p.z-z0)*Math.cos(a0); k=d<0?-1:1; x=p.x+d*Math.sin(a0); }
   if(p&&state.mode==='lugar'&&state.lugar==='avenida'&&!tween){ const [tx,tz]=av(clamp(x,-200,385),d), t=new THREE.Vector3(tx,1,tz);
     return Object.assign([t.clone().add(camera.position).sub(controls.target), t, lim], {desliza:true}); }
+  const CH=QS.has('trancon')&&!p&&MED.trancon?.choque;   // ?trancon: de entrada se ve el choque de motos, con las dos calzadas
+  if(CH){ const [cx,cz,a]=av((CH.x[0]+CH.x[1])/2-1,-CH.sentido), c=Math.cos(a), s=Math.sin(a); return encuadre(new THREE.Vector3(cx,1,cz), -c+.25*s, -s-.25*c, 22, 15.5, .45, lim); }
   const [cx,cz,a]=av(clamp(x,-200,385),9*k), c=Math.cos(a), s=Math.sin(a);
   return encuadre(new THREE.Vector3(cx,1,cz), k*(-c+.25*s), k*(-s-.25*c), 16, 12, .5, lim); } };
 let busVisto=null, busCentro=null; const busAntes=new THREE.Vector3(), _paso=new THREE.Vector3();
@@ -1686,7 +1688,7 @@ else $('hdBtn').onclick=()=>{ cal.hd=!cal.hd; $('hdBtn').setAttribute('aria-pres
   Object.assign(cal,{t0:0,n:0,nivel:0,prev:0,fin:false}); toast(cal.hd?'HD: más nítido, puede ir más lento':'Calidad automática'); };
 function frameLoop(){
   const dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
-  detalles?.anima(t); inflable?.anima(t); latir(t); entorno?.semaforo?.anima(dt); entorno?.transcaribe?.anima(dt); sigueBus(); entorno?.carros?.anima(dt,camera,entorno.motos?.motos); entorno?.motos?.anima(dt,camera);
+  detalles?.anima(t); inflable?.anima(t); latir(t); entorno?.semaforo?.anima(dt); entorno?.transcaribe?.anima(dt); sigueBus(); entorno?.carros?.anima(dt,camera,entorno.motos?.motos); entorno?.motos?.anima(dt,camera); entorno?.accidente?.anima(dt);
   if(tween){
     tween.t+=dt/tween.dur; const k=ease(Math.min(tween.t,1));
     tweenPos(tween,k,camera.position);

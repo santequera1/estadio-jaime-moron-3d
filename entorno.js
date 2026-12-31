@@ -17,6 +17,7 @@ import { crearTranscaribe } from './transcaribe.js';
 import { crearCarros } from './carros.js';
 import { crearSemaforo } from './semaforo.js';
 import { crearMotos } from './motos.js';
+import { crearAccidente } from './accidente.js';
 import { crearEstacion, crearSeparadores } from './estacion.js';
 
 const TAU = Math.PI*2, DEG = Math.PI/180;
@@ -88,7 +89,7 @@ function caja(w,h,d,x,y,z,ry=0,rx=0,rz=0){ const g=new THREE.BoxGeometry(w,h,d);
 const quad=(a,b,c,d)=>[...a,...b,...c,...a,...c,...d];
 
 export function crearEntorno(ctx){
-  const {world, MED, lampMats, ledMats, sweep, sampleS, ovalF, arcF, shapeAt, noche, liviano, basico}=ctx;
+  const {world, MED, lampMats, ledMats, sweep, sampleS, ovalF, arcF, shapeAt, noche, liviano, basico}=ctx, trancon=ctx.trancon&&MED.trancon||null;   // ?trancon: muchas motos y el choque, para grabar
   const rnd=semilla(77);
   const matriz=new THREE.Matrix4(), cuat=new THREE.Quaternion(), eul=new THREE.Euler(), V=(x,y,z)=>new THREE.Vector3(x,y,z), col=new THREE.Color();
 
@@ -400,7 +401,7 @@ export function crearEntorno(ctx){
     inst(tr,std({color:'#83786a'}),pal,(im,[x,z],i)=>im.setMatrixAt(i,matriz.compose(V(x,0,z),cuat.identity(),V(1,9+(i%4),1)))); inst(cg,std({color:'#4c6b2c',side:THREE.DoubleSide}),pal,(im,[x,z],i)=>im.setMatrixAt(i,matriz.compose(V(x,9+(i%4),z),cuat.setFromAxisAngle(uy,i),V(1,1,1)))); }
 
   /* ============================ carros ============================ */
-  let transcaribe=null, carros=null, motos=null; const semaforo=crearSemaforo({world,MED,enAv,basico});
+  let transcaribe=null, carros=null, motos=null, accidente=null; const semaforo=crearSemaforo({world,MED,enAv,basico});
   { const L=[]; const paint=['#e8e8e6','#e8e8e6','#c9cbcd','#8d9094','#2b2d30','#1a1b1d','#a01f1f','#27476e','#c9cbcd','#5b6167','#e8e8e6','#d9b21c'];
     const est=(z0,z1,x,p,ry=0)=>{ for(let z=z0;z<z1;z+=2.6) if(rnd()<p) L.push([x+(rnd()-.5)*.4,z+1.3,ry+(rnd()<.5?Math.PI:0)]); };
     est(-101,-67,-93.6,.45); est(-101,-67,-98.6,.35); est(-98,-45,-109.5,.5); est(-98,-45,-114.6,.4); est(-98,-37,-123.6,.35); for(let x=-128;x<-80;x+=2.6) if(rnd()<.35) L.push([x+1.3,-111.2,Math.PI/2]);
@@ -411,11 +412,13 @@ export function crearEntorno(ctx){
     for(let x=-215;x<405;x+=14+rnd()*50) L.push([x,-133+(rnd()<.5?2.1:-2.1),rnd()<.5?0:Math.PI]); for(let z=-280;z<40;z+=16+rnd()*40) L.push([-142+(rnd()<.5?2.2:-2.2),z,Math.PI/2]);
     const V=MED.trafico, lista=L.map(([x,z,a,d,sobra],i)=>{ const c=paint[(rnd()*paint.length)|0], taxi=c==='#d9b21c'; return { x, z, a, color:taxi?'#f2b705':c, taxi, via:d!==undefined&&V?d:0, marcha:i>=enCalle, sobra }; }).filter(c=>V||!c.sobra);
     const dc=crearDollarcity({world,MED,noche,basico}); if(dc) dc.carros.forEach(([x,z,a],i)=>lista.push({x,y:.07,z,a,color:['#c4c7c9','#eceded','#e8e8e6'][i]}));
-    carros=crearCarros({world,lista,noche,liviano,basico,enAv,trafico:V,semaforo});
+    const CH=trancon?.choque, lento=CH?(x,s)=>s===CH.sentido&&x>CH.x[0]-14&&x<CH.x[1]+14?5:1e9:null;   // junto al choque los carros van despacio, mirando
+    carros=crearCarros({world,lista,noche,liviano,basico,enAv,trafico:V,semaforo,lento});
     const bus=(x,z,a,c1,c2)=>{ const p=(m,g)=>{ g.rotateY(a); g.translate(x,0,z); pon(m,g); }; p(std({color:c1,roughness:.4}),new THREE.BoxGeometry(11.5,2.7,2.5).translate(0,1.85,0)); p(MT.vidrio,new THREE.BoxGeometry(10.8,.95,2.54).translate(0,2.35,0)); p(std({color:c2,roughness:.4}),new THREE.BoxGeometry(11.54,.5,2.53).translate(0,.95,0)); for(const u of [-3.7,3.6]) p(MT.negro,new THREE.BoxGeometry(.95,.95,2.56).translate(u,.48,0)); };
     bus(-95,-86,0,'#e4e4e0','#b3262b'); bus(-93.5,42,Math.PI/2-.35,'#ecece8','#3f8a45');
-    transcaribe=crearTranscaribe({world,MED,enAv,noche,semaforo,estaciones:ESTACIONES,liviano,basico});
-    motos=crearMotos({world,MED,enAv,noche,carros,transcaribe,semaforo,liviano,basico}); }
+    transcaribe=crearTranscaribe({world,MED,enAv,noche,semaforo,estaciones:ESTACIONES,trancon,liviano,basico});
+    motos=crearMotos({world,MED,enAv,noche,carros,transcaribe,semaforo,trancon,liviano,basico});
+    if(trancon){ accidente=crearAccidente({world,MED,enAv,motos,trancon,liviano,basico}); if(motos) transcaribe?.conMotos(motos.motos); } }
 
   /* ============================ horizonte ============================ */
   { const n=ruido(256,4,5,55), cerro=(x,z,sx,sy,sz,ry)=>{ const g=new THREE.PlaneGeometry(2,2,70,40); g.rotateX(-Math.PI/2); const p=g.attributes.position; for(let i=0;i<p.count;i++){ const a=p.getX(i), b=p.getZ(i), d=Math.max(0,1-a*a)*Math.max(0,1-b*b); p.setY(i,Math.pow(d,1.3)*(.55+n[(((b+1)*127)|0)*256+(((a+1)*127)|0)]*.9)-.02); } g.computeVertexNormals(); const m=new THREE.Mesh(g,std({color:'#4c5c3a'})); m.scale.set(sx,sy,sz); m.position.set(x,-3,z); m.rotation.y=ry; world.add(m); };
@@ -444,5 +447,5 @@ export function crearEntorno(ctx){
   for(let i=0;i<luces.length/3;i++) charco.setMatrixAt(i,matriz.compose(V(luces[i*3],.06,luces[i*3+2]),cuat.identity(),V(40,1,40))); charco.frustumCulled=false; world.add(charco);
   function tG2(){ const [c,g]=lienzo(128), q=g.createRadialGradient(64,64,0,64,64,64); q.addColorStop(0,'rgba(255,255,255,.5)'); q.addColorStop(.25,'rgba(255,255,255,.26)'); q.addColorStop(.55,'rgba(255,255,255,.07)'); q.addColorStop(.8,'rgba(255,255,255,.012)'); q.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=q; g.fillRect(0,0,128,128); return tex(c,false); }
   const halos=[brillo(luces,'#ffd9a0',7),brillo(ptsCasa,'#ffbf73',2.6),brillo(plaza.blancas,'#f4f6ff',6),brillo(plaza.calidas,'#ffa040',4.5)];
-  return { hora(P){ halos.forEach(o=>{ o.material.opacity=P.city; o.visible=P.city>0; }); charco.material.opacity=P.city>.9?.6:P.city*.25; charco.visible=P.city>0; }, telas:[...calles.telas,...(rejas?rejas.telas:[]),...plaza.telas,...(transcaribe?transcaribe.telas:[]),...(carros?carros.telas:[]),...(motos?motos.telas:[]),...(estacion?estacion.telas:[])], estacion, transcaribe, carros, motos, semaforo, enAv, eventos:plaza.eventos, plaza, arboles:cerca.length+barrio.length, casas:casas.length };
+  return { hora(P){ halos.forEach(o=>{ o.material.opacity=P.city; o.visible=P.city>0; }); charco.material.opacity=P.city>.9?.6:P.city*.25; charco.visible=P.city>0; }, telas:[...calles.telas,...(rejas?rejas.telas:[]),...plaza.telas,...(transcaribe?transcaribe.telas:[]),...(carros?carros.telas:[]),...(motos?motos.telas:[]),...(accidente?accidente.telas:[]),...(estacion?estacion.telas:[])], estacion, transcaribe, carros, motos, accidente, semaforo, enAv, eventos:plaza.eventos, plaza, arboles:cerca.length+barrio.length, casas:casas.length };
 }

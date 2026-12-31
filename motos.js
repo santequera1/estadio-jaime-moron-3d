@@ -8,7 +8,7 @@ const PINTURA=1, CAMISA=2, CASCO=3, FARO=4, STOP=5, PANTALON=6, CAMISA2=7;   // 
 const V=(...a)=>new THREE.Vector3(...a), Y=V(0,1,0);
 
 /* ============================ el modelo: f=0 de lejos, 1 de cerca en el celular, 2 de cerca ============================ */
-export function forma(tipo,f){
+export function forma(tipo,f,jinete=true){   // jinete: false, la moto sola
   const L=[], col=new THREE.Color(), n=[3,5,9][f], q=new THREE.Quaternion();
   const pon=(g,c,parte=0)=>{ g=g.index?g.toNonIndexed():g; g.deleteAttribute('uv'); const k=g.attributes.position.count, C=new Float32Array(k*3), P=new Float32Array(k).fill(parte); col.set(c); for(let i=0;i<k;i++) col.toArray(C,i*3); g.setAttribute('color',new THREE.BufferAttribute(C,3)); g.setAttribute('parte',new THREE.BufferAttribute(P,1)); L.push(g); };
   const tubo=(a,b,r,c,p=0,r2=r,m=n)=>{ const A=V(...a), B=V(...b), d=B.clone().sub(A), l=d.length(); pon(new THREE.CylinderGeometry(r2,r,l,m,1,f<2&&r<.03).applyQuaternion(q.setFromUnitVectors(Y,d.normalize())).translate(...A.add(B).multiplyScalar(.5).toArray()),c,p); };
@@ -59,20 +59,24 @@ export function forma(tipo,f){
       if(f){ const k=H.map((v,i)=>v+(C[i]-v)*.72); miembro(H,k,.056,'#fff',CAMISA); miembro(k,C,.042,PIEL); miembro(C,M,.038,PIEL); } else miembro(H,M,.05,PIEL);
       const K=[rodilla[0],rodilla[1],s*rodilla[2]], F=[pie[0],pie[1],s*pie[2]]; miembro([cx,cy+.02,s*.085],K,.078,'#fff',PANTALON); miembro(K,F,.056,'#fff',PANTALON); if(f) bola(F[0]+.05,F[1]-.045,F[2],.125,.05,.05,'#e4e4e2'); } };
   const pa=tipo==='parrillero', x0=sc?-.24:dp?-.20:pa?-.12:-.20, a0=sc?.86:dp?.90:.94;
-  gente(x0,a0,[mx-.05,my+.02,.30],sc?[.16,.35,.13]:[-.02,.33,.18],sc?[.20,.70,.17]:[.20,.74,.20],dp?.22:.08);
-  if(pa) gente(-.52,.97,[-.10,1.10,.15],[-.36,.40,.20],[-.20,.80,.24],.05,CAMISA2);
+  if(jinete) gente(x0,a0,[mx-.05,my+.02,.30],sc?[.16,.35,.13]:[-.02,.33,.18],sc?[.20,.70,.17]:[.20,.74,.20],dp?.22:.08);
+  if(pa&&jinete) gente(-.52,.97,[-.10,1.10,.15],[-.36,.40,.20],[-.20,.80,.24],.05,CAMISA2);
   const g=mergeGeometries(L); g.computeBoundingSphere(); return g;
 }
 
 /* ============================ andando ============================ */
 const TIPOS=['trabajo','parrillero','deportiva','automatica'], LARGO=2.05, SOLO=4.45, ORILLA=5.84;   // SOLO: por el carril del bus; ORILLA: pegada a los separadores, cuando hay un bus cerca
-export function crearMotos({world, MED, enAv, noche, carros, transcaribe, semaforo, liviano=false, basico=false}){
-  const K=MED.motos, F=MED.trafico; if(!K||!F) return null;
+export function crearMotos({world, MED, enAv, noche, carros, transcaribe, semaforo, trancon=null, liviano=false, basico=false}){
+  const K=MED.motos, T=trancon, F=T?{...MED.trafico,de:T.de,a:T.a}:MED.trafico; if(!K||!F) return null;   // trancon (?trancon): muchas más, en un tramo corto, y el choque
   const g=new THREE.Group(); g.name='motos'; world.add(g); const huecos=MED.estacion?.separadores?.libres??[], az=(a,b)=>a+Math.random()*(b-a), uno=l=>l[Math.floor(Math.random()*l.length)];
-  const N=Math.round(K.cantidad*(basico?.3:liviano?.55:1)), motos=[], buses=transcaribe?.andan??[], van=carros?.van??[];
+  const N=Math.round((T?T.motos:K.cantidad)*(basico?.3:liviano?.55:1)), motos=[], buses=transcaribe?.andan??[], van=carros?.van??[];
   const [C1,C2]=MED.avenida.carriles, RAYA=(C1+C2)/2, AFUERA=MED.avenida.borde-.88;   // por la raya entre los dos carriles, o pegada al andén
-  const raya=()=>Math.random()<.4?AFUERA:RAYA;
-  for(let i=0;i<N;i++){ const s=i%2?1:-1, solo=Math.random()<K.por_solobus, base=raya(); motos.push({ s, x:F.de+((i>>1)+.5+az(-.3,.3))*(F.a-F.de)/Math.ceil(N/2), base, solo, d:solo?SOLO:base, m:0, v:12, vel:az(...K.velocidad), afan:Math.random()<K.se_pasan_el_rojo, ac:az(2.4,3.8), fase:az(0,40), rol:0, hueco:-1, tipo:uno([0,0,1,1,2,3,3]),
+  const raya=T?()=>uno([7,RAYA-.42,RAYA+.42,AFUERA,AFUERA]):()=>Math.random()<.4?AFUERA:RAYA;   // en el trancón también se meten pegadas al separador y van de a dos entre los carriles
+  // en el trancón, frente a la cebra se llena todo el ancho de la calzada, dos filas por puesto; y por el solobús del choque se pasa de a una, pegada al separador
+  const PUESTOS=[7,7.85,8.7,9.55,10.4,11.25,12.1,12.95,13.8], CH=T?.choque, AC=CH?{s:CH.sentido,cerca:CH.sentido>0?CH.x[0]:CH.x[1],lejos:CH.sentido>0?CH.x[1]:CH.x[0]}:null, ocupa={1:new Map(),'-1':new Map()};
+  const pSolo=o=>AC&&o.s===AC.s&&(AC.cerca-o.x)*o.s>-3&&(AC.cerca-o.x)*o.s<90?.25:K.por_solobus;   // con el choque adelante, casi todas se salen del solobús
+  const n1=T?Math.round(N*T.al_oriente):Math.ceil(N/2);
+  for(let i=0;i<N;i++){ const s=T?(i<n1?1:-1):i%2?1:-1, j=T?(s>0?i:i-n1):i>>1, solo=Math.random()<K.por_solobus, base=raya(); motos.push({ s, x:F.de+(j+.5+az(-.3,.3))*(F.a-F.de)/(T?(s>0?n1:N-n1):n1), base, solo, d:solo?SOLO:base, m:0, v:12, vel:az(...K.velocidad), afan:Math.random()<K.se_pasan_el_rojo, ac:az(2.4,3.8), fase:az(0,40), rol:0, hueco:-1, tipo:uno([0,0,1,1,2,3,3]),
     pinta:new THREE.Color(uno(['#b3151b','#b3151b','#15181c','#15181c','#1d3f8f','#d9dcdd','#e06a12','#2a2d31','#c9b21b','#0f6b4a'])), ropa:[new THREE.Color(uno(['#e9e6df','#c4231f','#1f3f7d','#e8c21c','#2b2f33','#3f7f56','#d77a2a','#7fa8c9','#111315'])),new THREE.Color(uno(['#2b3a55','#1c2433','#4a5a70','#26282b','#7a6a52']))], casco:uno([.03,.03,.03,.75,.75,.35]), p:V(), Q:new THREE.Quaternion(), e:1 }); }
 
   /* un solo material: cada moto trae su pintura, su camisa, su pantalón y su casco */
@@ -94,20 +98,31 @@ export function crearMotos({world, MED, enAv, noche, carros, transcaribe, semafo
     const espera=semaforo&&!o.afan?semaforo.falta(o,o.x,o.s,o.v,1.2):Infinity, rojo=espera<(o.solo?130:60);
     /* 1. por dónde quiere ir */
     const h=paso(o); if(!h) o.hueco=-1; else if(o.hueco!==h[0]&&o.v>1.5){   // al llegar al hueco decide si se cambia de lado; mientras no esté despejado, lo sigue intentando
-      if(o.quiere!==h[0]*2+1&&o.quiere!==h[0]*2+2) o.quiere=Math.random()<K.por_solobus?h[0]*2+1:h[0]*2+2; const alSolo=o.quiere%2===1;
+      if(o.quiere!==h[0]*2+1&&o.quiere!==h[0]*2+2) o.quiere=Math.random()<pSolo(o)?h[0]*2+1:h[0]*2+2; const alSolo=o.quiere%2===1;
       if(alSolo===o.solo) o.hueco=h[0]; else { const falta=Math.abs(D-(alSolo?ORILLA:7.6))/.5+2.6, libre=!suyos.some(c=>Math.abs(c.d)<Math.max(D,8.2)+1.2&&(c.u-o.x)*o.s<7&&(c.u-o.x)*o.s>-6.4-Math.max(0,c.v-o.v)*2.4)&&!(alSolo&&busCerca(o,22,12))&&!mias.some(p=>p!==o&&p.solo===alSolo&&Math.abs(Math.abs(p.d)-RAYA)<(alSolo?99:2)&&(p.x-o.x)*o.s<4&&(p.x-o.x)*o.s>-4.5-Math.max(0,p.v-9)*2);
-        if(h[2]>falta&&libre&&!(rojo&&espera<9)){ o.solo=alSolo; if(!alSolo) o.base=RAYA; o.hueco=h[0]; o.puesto=0; } } }
+        if(h[2]>falta&&libre&&!(rojo&&espera<9)){ o.solo=alSolo; if(!alSolo) o.base=T?raya():RAYA; o.hueco=h[0]; o.puesto=0; } } }
+    // trancón: antes del choque, la mitad se sale del solobús por encima del separador y se le mete a las de la calzada, sin caerle encima a la que va al lado
+    if(AC&&o.s===AC.s&&o.solo){ const a=(AC.cerca-o.x)*o.s; if(a<80&&a>9){ o.cuela??=Math.random()<.5; if(o.cuela&&!mias.some(p=>p!==o&&!p.solo&&Math.abs(Math.abs(p.d)-7)<.9&&Math.abs(p.x-o.x)<2.6)){ o.solo=false; o.base=uno([7,7,RAYA-.42,RAYA+.42]); o.puesto=0; } } }
     /* 2. el semáforo: los afanados se lo pasan; los demás se adelantan hasta la cebra, frente a los carros */
     const falta=espera;
-    if(rojo&&!o.solo&&falta<14&&!o.puesto){ const op=o.base>C2?[C2,AFUERA]:[C1,C2,RAYA]; o.puesto=op.find(k=>!mias.some(p=>p!==o&&p.puesto===k))||0; }
+    if(rojo&&!o.solo&&falta<14&&!o.puesto){ if(T){ const m=ocupa[o.s]; let k=0, n=2; for(const q of PUESTOS){ const c=m.get(q)||0; if(c<n||c===n&&k&&Math.abs(q-D)<Math.abs(k-D)){ k=q; n=c; } } if(k){ o.puesto=k; m.set(k,n+1); } }
+      else { const op=o.base>C2?[C2,AFUERA]:[C1,C2,RAYA]; o.puesto=op.find(k=>!mias.some(p=>p!==o&&p.puesto===k))||0; } }
     if(!rojo) o.puesto=0;
     const fila=o.solo&&(rojo||busCerca(o,40,60)); let meta=o.solo?(fila?ORILLA:SOLO+.35*Math.sin(o.x*.03+o.fase)):o.puesto&&falta<3.4?o.puesto:o.base+.12*Math.sin(o.x*.05+o.fase);
+    const ac=AC&&o.s===AC.s?[(AC.cerca-o.x)*o.s,(AC.lejos-o.x)*o.s]:null;   // metros hasta donde empieza el choque y hasta donde termina
+    if(ac&&o.solo&&ac[0]<40&&ac[1]>-12) meta=ORILLA;
     // mientras no termina el separador, no lo pisa; y no se le tira encima a la que lleva al lado
     if(h&&h[1]>-1.3) meta=D>6.35?Math.max(meta,7):Math.min(meta,ORILLA);
-    if(!o.solo) for(const p of mias) if(p!==o&&!p.solo&&Math.abs(p.x-o.x)<3.2){ const k=Math.abs(p.d); if(k>D) meta=Math.min(meta,Math.max(D,k-1)); else meta=Math.max(meta,Math.min(D,k+1)); }
+    if(!o.solo) for(const p of mias) if(p!==o&&!p.solo&&Math.abs(p.x-o.x)<3.2){ const k=Math.abs(p.d), quita=T&&Math.abs(k-D)<.95&&Math.abs(p.x-o.x)<2.4;   // en el trancón, a la que se le mete al lado le abre espacio
+      if(k>D) meta=Math.min(meta,quita?k-1:Math.max(D,k-1)); else meta=Math.max(meta,quita?k+1:Math.min(D,k+1)); }
+    // y nunca se corre contra el costado de un carro que lleva al lado: lo espera, o se le mete por delante con espacio para que el carro alcance a frenar
+    if(T&&!o.solo) for(const c of suyos){ const dx=(c.u-o.x)*o.s; if(dx>-c.media-2.5-Math.max(0,c.v-o.v)*2&&dx<c.media+2.3+Math.max(0,o.v-c.v)){ const k=Math.abs(c.d);   // ni llegar a su carril ni atravesarlo,
+      if(D<k){ meta=Math.min(meta,k-1.3); if(D>k-2.4) o.m=Math.min(o.m,Math.max(0,(k-1.3-D)*.45)); } else { meta=Math.max(meta,k+1.3); if(D<k+2.4) o.m=Math.max(o.m,Math.min(0,(k+1.3-D)*.45)); } } }   // y si venía corriéndose hacia él, ahí mismo para
     /* 3. velocidad: despacio entre carros parados o al cambiarse; sin pegarse al de adelante */
     let v=o.vel; if(!o.solo&&lento[o.s]&&(semaforo.linea[o.s]-o.x)*o.s>-4&&(semaforo.linea[o.s]-o.x)*o.s<lento[o.s]+12) v=Math.min(v,7.5); if(Math.abs(meta-D)>1.2) v=Math.min(v,9.5);
     const freno=(hueco,vd)=>{ v=Math.min(v,Math.sqrt(Math.max(0,vd*vd+2*4.2*(hueco-.35)))); if(hueco<.35) v=Math.min(v,vd*.9); };
+    // junto al choque: si no alcanza a estar pegada al separador, espera; pasa despacio, mirando, y las de la calzada de al lado también aflojan
+    if(ac){ if(o.solo&&ac[0]<40&&ac[1]>-2){ if(D<ORILLA-.3&&ac[0]>0) freno(ac[0]-1.4,0); if(ac[0]<7) v=Math.min(v,4.5); } else if(!o.solo&&ac[0]<16&&ac[1]>-6) v=Math.min(v,7); }
     if(falta<Infinity) freno(falta+.35,0);
     for(const p of mias) if(p!==o){ const x=(p.x-o.x)*o.s; if(x>0&&x<45&&(o.solo&&p.solo||Math.abs(Math.abs(p.d)-D)<(rojo?1.02:.88))) freno(x-LARGO-.25,p.v); }
     if(!o.solo||D>6) for(const c of suyos) if(Math.abs(Math.abs(c.d)-D)<1.34){ const x=(c.u-o.x)*o.s; if(x>1&&x<45) freno(x-LARGO/2-2.7,c.v); }
@@ -115,12 +130,15 @@ export function crearMotos({world, MED, enAv, noche, carros, transcaribe, semafo
     /* 4. avanza y dobla: solo se corre de lado si va andando, y se acuesta en la curva */
     const e=o.v*dt, k=o.puesto?.75:.62, quiere=Math.max(-k,Math.min(k,(meta-D)*.45)), m0=o.m; o.m+=(quiere-o.m)*Math.min(1,e*.75); o.d=o.s*Math.max(4,D+o.m*e); const a=enAv(o.x,0)[2]; o.x+=o.s*e*Math.cos(a)/Math.sqrt(1+o.m*o.m);
     const lado=e>1e-4?(o.m-m0)/e*o.v*o.v/9.8:0; o.rol+=(Math.max(-.42,Math.min(.42,lado*1.1))-o.rol)*Math.min(1,dt*6);
-    if(o.x>F.a||o.x<F.de){ o.x=o.s>0?F.de:F.a; o.base=raya(); o.solo=Math.random()<K.por_solobus; o.d=o.s*(o.solo?SOLO:o.base); o.m=0; o.hueco=-1; o.quiere=0; o.puesto=0; } }
+    if(o.s>0?o.x>F.a:o.x<F.de){ o.x=o.s>0?F.de:F.a; o.base=raya(); o.solo=Math.random()<K.por_solobus; o.d=o.s*(o.solo?SOLO:o.base); o.m=0; o.hueco=-1; o.quiere=0; o.puesto=0; o.cuela=undefined;
+      // en el trancón la fila puede llegar hasta donde vuelven a salir: entra detrás de la última, sin dejarse ver, en vez de caerle encima
+      if(T){ let cola=Infinity, vc=o.v; for(const p of mias) if(p!==o&&p.solo===o.solo){ const k=(p.x-o.x)*o.s; if(k<2.4&&k<cola){ cola=k; vc=p.v; } } if(cola<Infinity){ o.x+=o.s*Math.min(0,cola-2.5); o.v=Math.min(o.v,vc); } } } }
 
   const M4=new THREE.Matrix4(), fr=new THREE.Frustum(), bola=new THREE.Sphere(V(),2), qr=new THREE.Quaternion(), X=V(1,0,0), tam=V(), radio=basico?24:liviano?34:42;
   function anima(dt,cam){ t+=dt;
     // hasta dónde llega la fila de carros parados en cada sentido
     const lento={1:0,'-1':0}; if(semaforo) for(const c of van) if(c.v<3){ const s=Math.sign(c.d), x=(semaforo.linea[s]-c.u)*s; if(x>0&&x<140) lento[s]=Math.max(lento[s],x); }
+    if(T){ for(const s of [1,-1]) ocupa[s].clear(); for(const o of motos) if(o.puesto) ocupa[o.s].set(o.puesto,(ocupa[o.s].get(o.puesto)||0)+1); }
     for(const o of motos) conduce(o,dt,lento);
     cam.updateMatrixWorld(); fr.setFromProjectionMatrix(M4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)); for(const l of mov) l[0].count=l[1].count=0; piso.count=0;
     for(const o of motos){ const [x,z]=enAv(o.x,o.d); o.p.set(x,0,z); bola.center.copy(o.p); const A=enAv(o.x-1.5,o.d), B=enAv(o.x+1.5,o.d), a=Math.atan2(-(B[1]-A[1])*o.s,(B[0]-A[0])*o.s)-Math.atan(o.m);
@@ -128,5 +146,5 @@ export function crearMotos({world, MED, enAv, noche, carros, transcaribe, semafo
       M4.compose(o.p,o.Q,tam.set(w,w,w)); const im=mov[o.tipo][o.p.distanceToSquared(cam.position)<radio*radio?1:0], j=im.count++; im.setMatrixAt(j,M4); im.setColorAt(j,o.pinta); const [c,q]=o.ropa; im.geometry.attributes.ropa.setXYZW(j,c.r,c.g,c.b,o.casco); im.geometry.attributes.jean.setXYZ(j,q.r,q.g,q.b);
       M4.compose(tam.copy(o.p).setY(.05),qr.setFromAxisAngle(Y,a),V(w,w,w)); piso.setMatrixAt(piso.count++,M4); }
     for(const l of mov) for(const im of l){ im.visible=im.count>0; if(im.visible) im.instanceMatrix.needsUpdate=im.instanceColor.needsUpdate=im.geometry.attributes.ropa.needsUpdate=im.geometry.attributes.jean.needsUpdate=true; } piso.visible=piso.count>0; piso.instanceMatrix.needsUpdate=true; }
-  return { grupo:g, anima, motos, telas:[piso] };
+  return { grupo:g, anima, motos, telas:[piso], material:mat };
 }
